@@ -236,7 +236,8 @@ if __name__ == "__main__":
         path = Path(tmp) / "ckpt.pt"
         save_policy(agent, path)
         loaded, _ = load_agent(path)
-        assert isinstance(loaded, HLGaussDDQNAgent) and loaded.cfg.num_bins == M
+        # Compare by name: run as a script, this file is `__main__`, while agent.py imports it as `hlgauss_ddqn`.
+        assert type(loaded).__name__ == "HLGaussDDQNAgent" and loaded.cfg.num_bins == M
         with torch.no_grad():
             s, pa = torch.as_tensor(state).unsqueeze(0), torch.tensor([3])
             assert torch.allclose(loaded.net(s, pa), agent.net(s, pa), atol=1e-5)

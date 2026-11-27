@@ -86,6 +86,15 @@ Method-specific settings: m = 101, σ/ς = 0.75, [v_min, v_max] = TBD.
 penalty, −25 on death, +500 per stage, and the stall kill. A lost life is stored as a terminal transition
 because lives are not visible in the observation.
 
+**Observation: initial values.** With random weights the predicted distribution is close to uniform, so the
+initial Q-value is about the midpoint of the support, ≈ 300 for [-60, 660]. In our CPU check the mean Q of an
+untrained network was 261. The baseline starts near 0, and true values are mostly between -25 and 150, so
+early HL-Gauss targets are optimistic until learning pulls them down. Optimism may also encourage early
+exploration. Possible variation: initialise the output-layer bias so the initial mass sits near 0 ("we changed
+X because we observed Y").
+
+**Cost.** One update takes 10.1 ms vs. 8.7 ms for the baseline (batch 32, CPU, 20 threads), about 17% more.
+
 **Diagnostics** logged every 10k steps:
 - cross-entropy loss
 - mean predicted Q
