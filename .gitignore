@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+runs/
+submission/
+*.pt
+!pretrained.pt
+.DS_Store
+.idea/
+.vscode/

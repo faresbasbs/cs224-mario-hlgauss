@@ -1,0 +1,109 @@
+# CS224 Super Mario RL: Classification-based DDQN (HL-Gauss)
+
+We implement **"Stop Regressing: Training Value Functions via Classification for Scalable Deep RL"**
+(Farebrother et al., ICML 2024) on Super Mario Bros, starting from the course's Double DQN (v1.1 starter code).
+
+**Core idea:** instead of regressing Q-values with a Huber loss, the network predicts a distribution over value
+bins for each action. The Double DQN target is turned into a Gaussian-smoothed histogram (**HL-Gauss**) and the
+loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.md)**.
+
+> **All work goes through pull requests, reviewed by another team member. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+> before your first change.**
+
+## Team and ownership
+
+| Member | Role | Owns |
+|---|---|---|
+| Fares | Core method | Paper, equations, `hlgauss_ddqn.py`, `train_hlgauss.py`, 3-seed full-method results |
+| Marwan | Baseline and compute | Huber DDQN baseline (3 seeds), compute budget, README, reproducibility, submission |
+| Abdulaziz | Component and ablation | `hl_gauss.py` (HL-Gauss + two-hot projection), tests, 3-seed ablation, mock interview |
+| Almothana | Mario adaptation | Environment and level settings, value-range measurement, justified variation (3 seeds) |
+| Alqaseem | Evaluation and analysis | Held-out protocol, plots, claims vs. reality, report/slides assembly |
+
+## Timeline
+
+| Date | Milestone |
+|---|---|
+| Fri 27 Nov | **Freeze:** paper, `CONTRACT.md`, budget, seeds, levels. Baseline starts. |
+| Sat 28 Nov | **Build:** core and projection tested separately; value range measured; evaluator tested. |
+| Sun 29 Nov | **Connect:** merge core + projection in the morning, then launch the full method, ablation and variation. |
+| Mon 30 Nov | **Run:** debug, publish logs as they arrive. |
+| Tue 1 Dec | **Freeze results:** select checkpoints on validation only. |
+| Wed 2 Dec | **Evaluate:** held-out evaluation; finish report sections and slides. |
+| Thu 3 Dec | **Submit.** |
+
+## Status
+
+| Part | State |
+|---|---|
+| Core method (`hlgauss_ddqn.py`) | Skeleton written, uses a two-hot placeholder; sanity checks not yet run |
+| Projection (`hl_gauss.py`) | To do (Abdulaziz) |
+| Value range `[v_min, v_max]` | Placeholder `[-50, 600]`, waiting on the measurement (Almothana) |
+| Step budget | Waiting on the GPU benchmark (Marwan) |
+
+## Files
+
+| File | Description |
+|---|---|
+| `CONTRACT.md` | Equations, interfaces, frozen settings |
+| `hlgauss_ddqn.py` | Core method: categorical Q-network + cross-entropy DDQN agent (`python hlgauss_ddqn.py` runs its checks) |
+| `projection_mock.py` | Two-hot placeholder for `hl_gauss.py`; also defines the shared `bin_centers()` |
+| `train_hlgauss.py` | Trains the full method, the ablation (`--projection two_hot`) and variations (`--sigma-ratio`, `--v-min/--v-max`, `--num-bins`) |
+| `ddqn.py` | Starter Double DQN: our regression **baseline** (unchanged) |
+| `train.py` | Starter trainer for the baseline |
+| `agent.py` | Checkpoint loading/saving and policy interface; loads both baseline and HL-Gauss checkpoints |
+| `mario_env.py` | Environment and game evaluation (starter) |
+| `verify.py` | Plays one game and reports stages cleared and score (starter) |
+| `pretrained.pt` | Starter DDQN checkpoint (1M steps) |
+| `wheels/` | Course build of `nes-py` |
+
+## Setup
+
+Train on a GPU (e.g. Ibex). Install [uv](https://docs.astral.sh/uv/), then:
+
+```sh
+uv venv --python 3.13
+source .venv/bin/activate          # Windows PowerShell: .\.venv\Scripts\Activate.ps1
+uv pip install --find-links wheels "nes-py==9.0.1+cs224f26.4" "gym-super-mario-bros==9.1.0" "gymnasium==1.4.0" "numpy==2.3.5" pillow
+uv pip install "torch==2.14.1" --index-url https://download.pytorch.org/whl/cu126
+```
+
+Check the installation:
+
+```sh
+python mario_env.py
+python ddqn.py
+python hlgauss_ddqn.py
+python verify.py pretrained.pt
+```
+
+## Running
+
+```sh
+# Full method (one seed)
+python train_hlgauss.py --seed 0
+
+# Ablation: two-hot instead of HL-Gauss
+python train_hlgauss.py --seed 0 --projection two_hot
+
+# Variation, e.g. narrower Gaussian
+python train_hlgauss.py --seed 0 --sigma-ratio 0.25
+
+# Smoke test before hl_gauss.py is merged
+python train_hlgauss.py --seed 0 --projection two_hot --steps 20000
+```
+
+Outputs go to `runs/<name>_seed<seed>/` (`train_metrics.csv`, `eval.csv`, checkpoints). That folder is
+git-ignored.
+
+To evaluate a checkpoint:
+
+```sh
+python verify.py runs/hl_gauss_seed0/final.pt
+```
+
+## Submission interface (from the course)
+
+`agent.load_policy(path)` returns an object with `actions`, `reset()` and `act(obs)`. Observations are uint8
+arrays of shape `(4, 64, 84)`. Start and select buttons are not allowed. The verifier starts at 1-1 and plays
+until Game Over or completion of 8-4.
