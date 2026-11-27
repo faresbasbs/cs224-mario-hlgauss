@@ -113,8 +113,8 @@ class CategoricalQNet(nn.Module):
 @dataclass
 class HLGaussConfig(AgentConfig):
     num_bins: int = 101
-    v_min: float = -50.0       # placeholder: freeze from the measured discounted returns (CONTRACT.md, section 3)
-    v_max: float = 600.0       # placeholder
+    v_min: float = -60.0       # placeholder from the reward-code bound (CONTRACT.md, section 4); freeze after measuring
+    v_max: float = 660.0       # placeholder
     sigma_ratio: float = 0.75  # sigma = sigma_ratio * bin width (paper default; the variation knob)
     projection: str = "hl_gauss"  # "hl_gauss" (method) | "two_hot" (ablation)
 
