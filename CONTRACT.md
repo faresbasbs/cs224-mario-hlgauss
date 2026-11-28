@@ -3,8 +3,8 @@
 Paper: Farebrother et al., *Stop Regressing: Training Value Functions via Classification for Scalable Deep RL*,
 ICML 2024. Owner of this document: Fares (core method).
 
-> Status: DRAFT. Values marked **TBD** are frozen at kickoff. Check the paper's defaults (σ/ς ratio, bin
-> construction) against the PDF before freezing.
+> Status: DRAFT. Values marked **TBD** are frozen at kickoff. The equations were checked on Fri 27 Nov
+> against the paper (arXiv 2403.03950): §3.1, Eqs. 3.2–3.3, and the reference code in Appendix A.
 
 ## 1. Equations
 
@@ -13,6 +13,9 @@ ICML 2024. Owner of this document: Fares (core method).
 - bin width `ς = (v_max − v_min) / m`
 - edges `z_i = v_min + i·ς`, for `i = 0..m`
 - centres `c_i = z_i + ς/2`, for `i = 0..m−1`
+
+This matches the paper's reference code (Appendix A): `m + 1` edges from `linspace(v_min, v_max, m + 1)`, with
+centres at the midpoints.
 
 **Categorical Q-network.** For each action `a`, the network outputs `m` logits `ℓ(s, a) ∈ R^m`.
 
@@ -35,9 +38,15 @@ A lost life is stored as terminal (`d = 1`), as in the starter code.
 
       p̂_i = [Φ((z_{i+1} − y)/σ) − Φ((z_i − y)/σ)] / [Φ((v_max − y)/σ) − Φ((v_min − y)/σ)]
 
-  with `σ = σ_ratio · ς`. The paper recommends `σ_ratio ≈ 0.75`, so the Gaussian spreads over about 6 bins.
-- *Two-hot* (ablation / off-switch): clip `y` to `[c_0, c_{m−1}]` and split its mass between the two
-  neighbouring centres, so that `Σ p̂_i c_i = y` exactly.
+  with `σ = σ_ratio · ς`. The paper sets `σ/ς = 0.75` by default (§3.1), which spreads the mass over about 6
+  bins. The denominator renormalises to the mass inside `[v_min, v_max]`, as `z = cdf[-1] − cdf[0]` does in
+  the paper's code.
+
+  **Our deviation:** the paper's code does not clip `y`. If `y` falls far outside the range, both numerator
+  and denominator go to 0 and the result is NaN. We therefore **clip `y` to `[v_min, v_max]` first**. The
+  report should mention this, and `clip_frac` tells us how often it happens.
+- *Two-hot* (ablation / off-switch; paper Eq. 3.2): clip `y` to `[c_0, c_{m−1}]` and split its mass between
+  the two neighbouring centres, so that `Σ p̂_i c_i = y` exactly.
 
 **Loss.** Cross-entropy between the target distribution and the prediction for the action taken.
 
@@ -60,7 +69,8 @@ def project(y: torch.Tensor,        # (B,) float32: scalar TD targets
 
 Requirements:
 
-- Values of `y` outside `[v_min, v_max]` must not produce NaN; their mass goes to the edge bins.
+- Values of `y` outside `[v_min, v_max]` must not produce NaN. Clip `y` first (see §1), so their mass goes to
+  the edge bins.
 - No gradient is needed.
 - Bins are built exactly as in §1. Use `bin_centers(v_min, v_max, num_bins)` from `projection_mock.py` so we
   agree on them.
@@ -102,11 +112,30 @@ single import.
 
 | Setting | Proposal | Owner |
 |---|---|---|
-| `v_min`, `v_max` | **TBD**, from the measured discounted returns (γ = 0.9). The placeholder is `[-50, 600]`. | Almothana |
-| `num_bins` | 101 | Fares / Almothana |
+| `v_min`, `v_max` | **TBD**, from the measured discounted returns (γ = 0.9). The placeholder is `[-60, 660]` (see §4). | Almothana |
+| `num_bins` | 101. The paper's Atari runs use 51 bins on `[-10, 10]` (Table B.2). Our range is about 36× wider, so 51 bins would be about 14 wide, roughly one step's maximum reward. 101 bins give a width of about 7. | Fares / Almothana |
 | `sigma_ratio` | 0.75 (paper default) | Almothana (variation) |
 | Initialisation | both baseline and method **from scratch** (`INIT=None`, ε from 1.0) | Marwan |
 | Steps per run | **TBD** after the GPU benchmark | Marwan |
 | Seeds | 3, the same for baseline, method and ablation | Alqaseem |
 | Other hyperparameters (γ, lr, batch, buffer, sync, ε) | identical to the baseline | Marwan |
 | Training / validation / held-out levels | **TBD** | Almothana / Alqaseem |
+
+## 4. Expected value range, from the reward code
+
+This comes from reading `nes_py/fastmario.py` (`CourseMarioBase._get_reward`). Almothana should confirm it with
+measured returns.
+
+- Each emulator frame gives `dx + dt − 25·[dying]`:
+  - `dx`: horizontal progress, set to 0 if `|dx| > 5`
+  - `dt`: change in the in-game clock, at most 0
+- Rewards are summed over the 4-frame skip. The environment exposes `reward_total_clipped`, so the per-step
+  reward is most likely clipped to **[-15, 15]** (as in gym-super-mario-bros). This needs confirming.
+- The shaped training reward adds **+500 per stage completed** (README). The stall kill is in compiled code
+  and its reward isn't visible.
+- With γ = 0.9, a run of maximum rewards is worth at most 15 / (1 − 0.9) = **150**.
+- Just before the flag, a value is at most about 15 + 500 + 0.9 · 150 ≈ **650**.
+- A lost life is terminal, so values near death are about −15 to −25. In theory −150 is reachable, but in
+  practice it is not.
+- So `[-60, 660]` should keep `clip_frac ≈ 0`. If the measured returns stay well below 650 except at flags,
+  the range could be narrower, which gives finer bins.

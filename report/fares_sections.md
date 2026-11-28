@@ -1,0 +1,103 @@
+# Report draft: Fares's sections
+
+> DRAFT. Rewrite this in your own words before submitting: the brief asks for the summary "in their own words",
+> and the TA interview will test that you can explain every line. Numbers marked TBD come from the frozen runs.
+
+## 1. Paper summary
+
+**Problem.** Deep RL agents usually learn value functions by regression: the Q-network minimises the squared
+(or Huber) error to a bootstrapped target. The targets are noisy and keep moving as the policy and target
+network change. Regression losses also scale with the size of the target. The paper argues that this makes
+value-based RL hard to scale to large networks and to tasks with very different reward scales.
+
+**Core idea.** Treat value learning as **classification**:
+- Split the value range [v_min, v_max] into m bins.
+- Let the network output a categorical distribution over those bins for each action.
+- Read the Q-value off as the expectation of that distribution.
+- Turn the bootstrapped scalar target into a target distribution and minimise the **cross-entropy** between
+  them.
+
+The paper's preferred target is **HL-Gauss**: a Gaussian centred on the target, whose mass is split across the
+bins. The smoothing spreads probability over neighbouring bins. Since neighbouring bins represent similar
+values, this uses the ordinal structure of the bins, which Two-Hot does not.
+
+**Key equations.** With bin edges z_i, centres c_i, width ς and σ = 0.75 ς:
+
+- Q_θ(s, a) = Σ_i softmax(ℓ_θ(s, a))_i · c_i
+- y = r + γ (1 − d) Q_target(s', argmax_a' Q_online(s', a'))  (the Double DQN target)
+- p̂_i(y) = [Φ((z_{i+1} − y)/σ) − Φ((z_i − y)/σ)] / [Φ((v_max − y)/σ) − Φ((v_min − y)/σ)]
+- L(θ) = − Σ_i p̂_i(y) log softmax(ℓ_θ(s, a))_i
+
+**Assumptions:**
+- Returns lie in a known, bounded range.
+- The bin width is small enough to represent value differences that matter.
+- σ is a meaningful smoothing scale. The paper uses σ/ς = 0.75 and reports that a wide range of values
+  works.
+- The paper's evidence that classification helps with noisy and non-stationary targets is partly empirical,
+  and the authors note it is not a full explanation.
+
+## 3. Implementation (core method)
+
+**Architecture.** We keep the starter Double DQN network unchanged up to its last layer:
+- 3 convolutional layers (64 channels; 8×8 kernel with stride 4, 4×4 with stride 2, 2×2 with stride 1)
+- the CNN features are concatenated with the one-hot previous action
+- a 512-unit hidden layer
+
+Only the output layer changes, from A values to A × m logits. The network's forward pass returns the
+expected Q-values, so action selection, the Double DQN target and the evaluation interface are identical to
+the baseline. The only difference between the method and the baseline is **the value representation and the
+loss** (`hlgauss_ddqn.py`).
+
+**Update.** For each sampled transition:
+1. Compute the Double DQN target y from expected Q-values (the online network picks the action, the target
+   network evaluates it).
+2. Project y onto the bins with HL-Gauss (`hl_gauss.py`, Abdulaziz).
+3. Minimise the cross-entropy against the online logits of the action taken.
+
+Gradients are clipped to norm 10, as in the baseline.
+
+**Changes for Mario:**
+- **Value range.** The paper uses [-10, 10] with clipped Atari rewards. Mario's shaped reward adds +500 per
+  stage, and per-step rewards are about ±15. With γ = 0.9 the values reach about 650 near a flag
+  (CONTRACT.md §4). We use [v_min, v_max] = TBD, chosen from measured returns.
+- **Number of bins.** We use 101 bins instead of the paper's 51 so the bin width (~7) stays below one step's
+  maximum reward.
+- **Clipping targets.** We clip y to [v_min, v_max] before projecting. The paper's reference code does not
+  clip, and renormalising a Gaussian whose mass is almost entirely outside the support produces NaN.
+- **Previous-action input.** Kept from the starter, because the frame stack does not show whether A is held.
+
+**Hyperparameters.** These are identical to the baseline for a matched comparison:
+
+| Hyperparameter | Value |
+|---|---|
+| γ | 0.9 |
+| Learning rate | 2.5e-4 (Adam) |
+| Batch size | 32 |
+| Replay buffer | 30k |
+| Learning starts after | 5k transitions |
+| Target sync | every 2k updates |
+| ε | 1.0 → 0.05, decay 0.99999 per step |
+| Budget | TBD steps |
+| Seeds | 3 |
+
+Method-specific settings: m = 101, σ/ς = 0.75, [v_min, v_max] = TBD.
+
+**Reward shaping.** We use the course's shaped training reward unchanged for both methods: x-progress, time
+penalty, −25 on death, +500 per stage, and the stall kill. A lost life is stored as a terminal transition
+because lives are not visible in the observation.
+
+**Observation: initial values.** With random weights the predicted distribution is close to uniform, so the
+initial Q-value is about the midpoint of the support, ≈ 300 for [-60, 660]. In our CPU check the mean Q of an
+untrained network was 261. The baseline starts near 0, and true values are mostly between -25 and 150, so
+early HL-Gauss targets are optimistic until learning pulls them down. Optimism may also encourage early
+exploration. Possible variation: initialise the output-layer bias so the initial mass sits near 0 ("we changed
+X because we observed Y").
+
+**Cost.** One update takes 10.1 ms vs. 8.7 ms for the baseline (batch 32, CPU, 20 threads), about 17% more.
+
+**Diagnostics** logged every 10k steps:
+- cross-entropy loss
+- mean predicted Q
+- mean target
+- entropy of the predicted distribution
+- fraction of targets clipped to the range

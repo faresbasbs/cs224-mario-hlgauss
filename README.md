@@ -38,7 +38,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 |---|---|
 | Core method (`hlgauss_ddqn.py`) | Skeleton written, uses a two-hot placeholder; sanity checks not yet run |
 | Projection (`hl_gauss.py`) | To do (Abdulaziz) |
-| Value range `[v_min, v_max]` | Placeholder `[-50, 600]`, waiting on the measurement (Almothana) |
+| Value range `[v_min, v_max]` | Placeholder `[-60, 660]` from the reward code (CONTRACT.md §4); waiting on the measurement (Almothana) |
 | Step budget | Waiting on the GPU benchmark (Marwan) |
 
 ## Files
