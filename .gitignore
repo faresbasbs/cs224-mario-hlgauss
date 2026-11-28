@@ -1,3 +1,4 @@
+local/logs/
 ibex/logs/*
 !ibex/logs/.gitkeep
 .venv/
