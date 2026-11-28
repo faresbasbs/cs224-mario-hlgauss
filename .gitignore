@@ -1,3 +1,5 @@
+ibex/logs/*
+!ibex/logs/.gitkeep
 .venv/
 __pycache__/
 *.pyc
@@ -8,3 +10,4 @@ submission/
 .DS_Store
 .idea/
 .vscode/
+.pydeps/
