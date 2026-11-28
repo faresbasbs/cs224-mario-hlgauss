@@ -6,10 +6,30 @@ Mario training needs the course emulator (`nes-py`), and a GPU helps. Use these 
 > These scripts haven't been run on Ibex yet. If a `#SBATCH` option is rejected (for example `--gpus`), check
 > the Ibex docs; older setups use `--gres=gpu:1` instead.
 
-## 1. One-time setup (login node)
+## 0. Log in to the GPU login node
+
+GPU jobs must be submitted from **glogin** (`ilogin` is for CPU-only jobs). Use your KAUST username and
+password. Windows 10/11 PowerShell already has `ssh`.
 
 ```sh
-git clone https://github.com/faresbasbs/cs224-mario-hlgauss.git
+ssh YOUR_KAUST_USERNAME@glogin.ibex.kaust.edu.sa
+```
+
+The private repo needs a key that GitHub accepts (once). On Ibex, run the commands below, then add the printed
+line on GitHub under Settings → SSH and GPG keys:
+
+```sh
+ssh-keygen -t ed25519 -C "ibex"
+cat ~/.ssh/id_ed25519.pub
+```
+
+## 1. One-time setup (login node)
+
+`setup.sh` only installs prebuilt packages and runs quick CPU checks, which is fine on a login node. Don't
+train on login nodes; always go through `sbatch`.
+
+```sh
+git clone git@github.com:faresbasbs/cs224-mario-hlgauss.git
 cd cs224-mario-hlgauss
 bash ibex/setup.sh
 ```
