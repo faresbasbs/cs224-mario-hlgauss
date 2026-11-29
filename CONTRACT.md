@@ -106,7 +106,7 @@ single import.
 | `num_bins` | 101 | Fares / Almothana |
 | `sigma_ratio` | 0.75 (paper default) | Almothana (variation) |
 | Initialisation | both baseline and method **from scratch** (`INIT=None`, ε from 1.0) | Marwan |
-| Steps per run | **TBD** after the GPU benchmark | Marwan |
+| Steps per run | **2,000,000** environment steps, the same for every run. Benchmark and run plan: [docs/compute_budget.md](docs/compute_budget.md). ε reaches 0.05 after about 300k steps (15% of the budget), so the ε schedule is unchanged. | Marwan |
 | Seeds | 3, the same for baseline, method and ablation | Alqaseem |
 | Other hyperparameters (γ, lr, batch, buffer, sync, ε) | identical to the baseline | Marwan |
 | Training / validation / held-out levels | **TBD** | Almothana / Alqaseem |

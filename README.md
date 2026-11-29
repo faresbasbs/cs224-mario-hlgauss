@@ -39,7 +39,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | Core method (`hlgauss_ddqn.py`) | Skeleton written, uses a two-hot placeholder; sanity checks not yet run |
 | Projection (`hl_gauss.py`) | To do (Abdulaziz) |
 | Value range `[v_min, v_max]` | Placeholder `[-50, 600]`, waiting on the measurement (Almothana) |
-| Step budget | Waiting on the GPU benchmark (Marwan) |
+| Step budget | **2M steps per run** (CONTRACT.md §3; benchmark in [docs/compute_budget.md](docs/compute_budget.md)) |
 
 ## Files
 
@@ -56,6 +56,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `verify.py` | Plays one game and reports stages cleared and score (starter) |
 | `pretrained.pt` | Starter DDQN checkpoint (1M steps) |
 | `wheels/` | Course build of `nes-py` |
+| `docs/compute_budget.md` | Step budget, benchmark results, hardware and run plan |
 
 ## Setup
 

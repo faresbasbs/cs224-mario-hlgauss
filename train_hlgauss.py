@@ -35,7 +35,7 @@ LOG_EVERY = 10_000
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--seed", type=int, required=True)
-    p.add_argument("--steps", type=int, default=1_000_000)   # TBD: the budget Marwan freezes
+    p.add_argument("--steps", type=int, default=2_000_000)   # frozen budget (CONTRACT.md, section 3)
     p.add_argument("--projection", default="hl_gauss", choices=["hl_gauss", "two_hot"])
     p.add_argument("--num-bins", type=int, default=101)
     p.add_argument("--v-min", type=float, default=-50.0)      # TBD: from Almothana's return measurement
