@@ -49,6 +49,8 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `hlgauss_ddqn.py` | Core method: categorical Q-network + cross-entropy DDQN agent (`python hlgauss_ddqn.py` runs its checks) |
 | `projection_mock.py` | Two-hot placeholder for `hl_gauss.py`; also defines the shared `bin_centers()` |
 | `train_hlgauss.py` | Trains the full method, the ablation (`--projection two_hot`) and variations (`--sigma-ratio`, `--v-min/--v-max`, `--num-bins`) |
+| `evaluate.py` | Per-stage evaluation of checkpoints on all 32 stages: completion and x-distance, seen (world 1) vs held-out (worlds 2-8) |
+| `plot_results.py` | Report figures in `results/`: learning curves (mean and min..max over seeds) and evaluation bars |
 | `ddqn.py` | Starter Double DQN: our regression **baseline** (unchanged) |
 | `train.py` | Starter trainer for the baseline |
 | `agent.py` | Checkpoint loading/saving and policy interface; loads both baseline and HL-Gauss checkpoints |
@@ -100,7 +102,9 @@ git-ignored.
 To evaluate a checkpoint:
 
 ```sh
-python verify.py runs/hl_gauss_seed0/final.pt
+python verify.py runs/hl_gauss_seed0/final.pt                                       # one game from 1-1
+python evaluate.py "runs/*_seed*/final.pt" --out results/eval_final.csv            # every stage, every run
+python plot_results.py --eval results/eval_final.csv                               # figures in results/
 ```
 
 ## Submission interface (from the course)
