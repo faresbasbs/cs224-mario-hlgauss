@@ -36,9 +36,9 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 
 | Part | State |
 |---|---|
-| Core method (`hlgauss_ddqn.py`) | Skeleton written, uses a two-hot placeholder; sanity checks not yet run |
-| Projection (`hl_gauss.py`) | To do (Abdulaziz) |
-| Value range `[v_min, v_max]` | Placeholder `[-50, 600]`, waiting on the measurement (Almothana) |
+| Core method (`hlgauss_ddqn.py`) | Done; sanity checks pass, GPU smoke test passed (222 steps/s on an RTX 4070 SUPER) |
+| Projection (`hl_gauss.py`) | Done (Abdulaziz): HL-Gauss + two-hot, synthetic tests in `python hl_gauss.py` |
+| Value range `[v_min, v_max]` | **`[-60, 660]`**, confirmed by measured returns (CONTRACT.md §4, `results/value_range.txt`) |
 | Step budget | **2M steps per run** (CONTRACT.md §3; benchmark in [docs/compute_budget.md](docs/compute_budget.md)) |
 
 ## Files

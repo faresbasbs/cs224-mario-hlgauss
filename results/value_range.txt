@@ -1,0 +1,12 @@
+random (100032 steps, 0 stages cleared)
+  reward per step, without flags: -31 to 12
+  reward on flag steps:           (no flags)
+  returns: min -49.2, median 39.5, max 115.3
+  returns above 140: 0.0%
+  returns outside [-60, 660]: 0.0%
+pretrained (100147 steps, 194 stages cleared)
+  reward per step, without flags: -31 to 12
+  reward on flag steps:           500 to 514
+  returns: min -47.3, median 114.7, max 576.8
+  returns above 140: 4.8%
+  returns outside [-60, 660]: 0.0%
