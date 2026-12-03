@@ -36,10 +36,10 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 
 | Part | State |
 |---|---|
-| Core method (`hlgauss_ddqn.py`) | Skeleton written, uses a two-hot placeholder; sanity checks not yet run |
-| Projection (`hl_gauss.py`) | To do (Abdulaziz) |
-| Value range `[v_min, v_max]` | Placeholder `[-60, 660]` from the reward code (CONTRACT.md §4); waiting on the measurement (Almothana) |
-| Step budget | Waiting on the GPU benchmark (Marwan) |
+| Core method (`hlgauss_ddqn.py`) | Done; sanity checks pass, GPU smoke test passed (222 steps/s on an RTX 4070 SUPER) |
+| Projection (`hl_gauss.py`) | Done (Abdulaziz): HL-Gauss + two-hot, synthetic tests in `python hl_gauss.py` |
+| Value range `[v_min, v_max]` | **`[-60, 660]`**, confirmed by measured returns (CONTRACT.md §4, `results/value_range.txt`) |
+| Step budget | **2M steps per run** (CONTRACT.md §3; benchmark in [docs/compute_budget.md](docs/compute_budget.md)) |
 
 ## Files
 
@@ -56,6 +56,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `verify.py` | Plays one game and reports stages cleared and score (starter) |
 | `pretrained.pt` | Starter DDQN checkpoint (1M steps) |
 | `wheels/` | Course build of `nes-py` |
+| `docs/compute_budget.md` | Step budget, benchmark results, hardware and run plan |
 
 ## Setup
 

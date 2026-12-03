@@ -112,30 +112,37 @@ single import.
 
 | Setting | Proposal | Owner |
 |---|---|---|
-| `v_min`, `v_max` | **TBD**, from the measured discounted returns (γ = 0.9). The placeholder is `[-60, 660]` (see §4). | Almothana |
+| `v_min`, `v_max` | **`[-60, 660]`**, confirmed by the measured discounted returns (γ = 0.9) on Mon 30 Nov: measured `[-49, 577]` (see §4). | Almothana |
 | `num_bins` | 101. The paper's Atari runs use 51 bins on `[-10, 10]` (Table B.2). Our range is about 36× wider, so 51 bins would be about 14 wide, roughly one step's maximum reward. 101 bins give a width of about 7. | Fares / Almothana |
 | `sigma_ratio` | 0.75 (paper default) | Almothana (variation) |
 | Initialisation | both baseline and method **from scratch** (`INIT=None`, ε from 1.0) | Marwan |
-| Steps per run | **TBD** after the GPU benchmark | Marwan |
+| Steps per run | **2,000,000** environment steps, the same for every run. Benchmark and run plan: [docs/compute_budget.md](docs/compute_budget.md). ε reaches 0.05 after about 300k steps (15% of the budget), so the ε schedule is unchanged. | Marwan |
 | Seeds | 3, the same for baseline, method and ablation | Alqaseem |
 | Other hyperparameters (γ, lr, batch, buffer, sync, ε) | identical to the baseline | Marwan |
 | Training / validation / held-out levels | **TBD** | Almothana / Alqaseem |
 
-## 4. Expected value range, from the reward code
+## 4. Value range: reward code and measured returns
 
-This comes from reading `nes_py/fastmario.py` (`CourseMarioBase._get_reward`). Almothana should confirm it with
-measured returns.
+Measured by Almothana on Mon 30 Nov with `measure_returns.py` (output in `results/value_range.txt`).
 
-- Each emulator frame gives `dx + dt − 25·[dying]`:
-  - `dx`: horizontal progress, set to 0 if `|dx| > 5`
-  - `dt`: change in the in-game clock, at most 0
-- Rewards are summed over the 4-frame skip. The environment exposes `reward_total_clipped`, so the per-step
-  reward is most likely clipped to **[-15, 15]** (as in gym-super-mario-bros). This needs confirming.
-- The shaped training reward adds **+500 per stage completed** (README). The stall kill is in compiled code
-  and its reward isn't visible.
-- With γ = 0.9, a run of maximum rewards is worth at most 15 / (1 − 0.9) = **150**.
-- Just before the flag, a value is at most about 15 + 500 + 0.9 · 150 ≈ **650**.
-- A lost life is terminal, so values near death are about −15 to −25. In theory −150 is reachable, but in
-  practice it is not.
-- So `[-60, 660]` should keep `clip_frac ≈ 0`. If the measured returns stay well below 650 except at flags,
-  the range could be narrower, which gives finer bins.
+**Reward per step** (`nes_py/fastmario.py` and `nes_py/course_episode.pxi`)
+
+- Each frame gives `dx + dt − 25·[dying]` (`dx`: progress, 0 if `|dx| > 5`; `dt`: clock change, at most 0). A step
+  adds up 4 frames and is **not clipped to [-15, 15]**: measured −31 to +12, and a death costs up to −31.
+- Training adds **+500** when a stage is cleared (measured flag steps: 500 to 514) and **−15** when the stall kill
+  ends the episode (15 steps without progress).
+
+**Measured returns** (γ = 0.9, 100k steps each, same environment as training, a lost life ends the return)
+
+| How Mario plays | Min | Median | Max | Outside `[-60, 660]` |
+|---|---|---|---|---|
+| Random actions (like the start of training) | −49.2 | 39.5 | 115.3 | 0% |
+| `pretrained.pt` with 5% random actions (like the end of training) | −47.3 | 114.7 | 576.8 | 0% |
+
+**Decision: keep `[-60, 660]`.** Every measured return fits. The top is set by the flags: a step just before a flag
+is worth at most about 514 + 0.9 · 140 ≈ 640, because away from flags returns stay below about 140. The bottom
+is set by deaths, which end the return.
+
+**To watch:** returns above 140 only happen in the steps just before a flag (4.8% of steps). A flag-step target
+can go above 660 if the network overestimates the next state early in training; it is clipped (§1), and
+`clip_frac` shows how often.
