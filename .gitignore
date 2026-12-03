@@ -8,3 +8,4 @@ submission/
 .DS_Store
 .idea/
 .vscode/
+.pydeps/

@@ -38,8 +38,8 @@ def parse_args():
     p.add_argument("--steps", type=int, default=1_000_000)   # TBD: the budget Marwan freezes
     p.add_argument("--projection", default="hl_gauss", choices=["hl_gauss", "two_hot"])
     p.add_argument("--num-bins", type=int, default=101)
-    p.add_argument("--v-min", type=float, default=-50.0)      # TBD: from Almothana's return measurement
-    p.add_argument("--v-max", type=float, default=600.0)      # TBD
+    p.add_argument("--v-min", type=float, default=-60.0)      # TBD: from Almothana's return measurement
+    p.add_argument("--v-max", type=float, default=660.0)      # TBD (CONTRACT.md, section 4)
     p.add_argument("--sigma-ratio", type=float, default=0.75)
     p.add_argument("--name", default=None, help="run name; default: the projection mode")
     return p.parse_args()
