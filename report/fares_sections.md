@@ -59,7 +59,8 @@ Gradients are clipped to norm 10, as in the baseline.
 **Changes for Mario:**
 - **Value range.** The paper uses [-10, 10] with clipped Atari rewards. Mario's shaped reward adds +500 per
   stage, and per-step rewards are about ±15. With γ = 0.9 the values reach about 650 near a flag
-  (CONTRACT.md §4). We use [v_min, v_max] = TBD, chosen from measured returns.
+  (CONTRACT.md §4). We use [v_min, v_max] = [-60, 660]: every measured discounted return, both for random
+  play and for the pretrained agent, falls in [-49, 577].
 - **Number of bins.** We use 101 bins instead of the paper's 51 so the bin width (~7) stays below one step's
   maximum reward.
 - **Clipping targets.** We clip y to [v_min, v_max] before projecting. The paper's reference code does not
@@ -77,10 +78,10 @@ Gradients are clipped to norm 10, as in the baseline.
 | Learning starts after | 5k transitions |
 | Target sync | every 2k updates |
 | ε | 1.0 → 0.05, decay 0.99999 per step |
-| Budget | TBD steps |
+| Budget | 2M environment steps per run, from scratch |
 | Seeds | 3 |
 
-Method-specific settings: m = 101, σ/ς = 0.75, [v_min, v_max] = TBD.
+Method-specific settings: m = 101, σ/ς = 0.75, [v_min, v_max] = [-60, 660].
 
 **Reward shaping.** We use the course's shaped training reward unchanged for both methods: x-progress, time
 penalty, −25 on death, +500 per stage, and the stall kill. A lost life is stored as a terminal transition
@@ -92,6 +93,16 @@ untrained network was 261. The baseline starts near 0, and true values are mostl
 early HL-Gauss targets are optimistic until learning pulls them down. Optimism may also encourage early
 exploration. Possible variation: initialise the output-layer bias so the initial mass sits near 0 ("we changed
 X because we observed Y").
+
+In the full runs (`results/fig_q_mean.png`), the mean Q of the actions taken starts at about 253. It falls to about
+82 by 60k steps, then settles at about 110 from about 300k steps onwards, the same in all 3 seeds. The optimistic
+start therefore washes out within the first 3% of training.
+
+**Results of the full method (3 seeds, 2M steps).** All seeds clear 1-1 in the in-training evaluation from about
+350k steps on (`results/fig_stages_cleared.png`). At 2M steps, seeds 0 and 1 clear one stage and seed 2 clears
+two. In the per-stage evaluation (`evaluate.py`, greedy, one game per stage), every seed completes 1-1 and none
+completes another stage. Mean x-distance is 1360 ± 101 on world 1 and 447 ± 19 on the held-out worlds 2-8. The
+comparison with the baseline is TBD (its runs are pending).
 
 **Cost.** One update takes 10.1 ms vs. 8.7 ms for the baseline (batch 32, CPU, 20 threads), about 17% more.
 
