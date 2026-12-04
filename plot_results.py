@@ -19,11 +19,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Colour follows the run, never its rank, so every figure uses the same colour for the same method.
-COLORS = {"hl_gauss": "#2a78d6", "baseline": "#eb6834", "two_hot": "#1baf7a", "sigma025": "#eda100"}
+COLORS = {"hl_gauss": "#2a78d6", "baseline": "#eb6834", "two_hot": "#1baf7a", "sigma025": "#eda100",
+          "two_hot_rep": "#1baf7a"}   # same method as two_hot; the two never share a figure (--skip)
 EXTRA = ["#e87ba4", "#008300"]
 LABELS = {"hl_gauss": "HL-Gauss (ours)", "baseline": "Huber DDQN (baseline)", "two_hot": "Two-hot (ablation)",
-          "sigma025": "HL-Gauss, σ/ς = 0.25"}
-ORDER = ["hl_gauss", "baseline", "two_hot", "sigma025"]
+          "sigma025": "HL-Gauss, σ/ς = 0.25", "two_hot_rep": "Two-hot (ablation, replication)"}
+ORDER = ["hl_gauss", "baseline", "two_hot", "sigma025", "two_hot_rep"]
 INK, MUTED, GRID = "#2b2b29", "#6b6a64", "#e4e3de"
 
 
@@ -78,7 +79,7 @@ def line_figure(runs, column, title, ylabel, out, smooth=1):
     if not runs:
         return
     fig, ax = plt.subplots(figsize=(7, 3.6), dpi=150)
-    names = list(runs)
+    names, ends = list(runs), []
     for name, seeds in runs.items():
         if not all(column in rows[0] and len(rows) >= 3 for rows in seeds.values()):
             continue   # a run that has only just started
@@ -86,8 +87,14 @@ def line_figure(runs, column, title, ylabel, out, smooth=1):
         c = color(name, names)
         ax.fill_between(x, lo, hi, color=c, alpha=0.15, linewidth=0)
         ax.plot(x, mean, color=c, linewidth=2, label=f"{LABELS.get(name, name)} (n={n})")
-        ax.annotate(LABELS.get(name, name).split(" (")[0], (x[-1], mean[-1]), xytext=(4, 0),
-                    textcoords="offset points", fontsize=8, color=INK, va="center")
+        ends.append((mean[-1], x[-1], LABELS.get(name, name).split(" (")[0]))
+    # Direct end labels only where they don't collide; the legend always names every line.
+    lo, hi = ax.get_ylim()
+    placed = []
+    for y, xe, text in sorted(ends):
+        if all(abs(y - p) > 0.05 * (hi - lo) for p in placed):
+            ax.annotate(text, (xe, y), xytext=(4, 0), textcoords="offset points", fontsize=8, color=INK, va="center")
+            placed.append(y)
     style(ax, title, ylabel)
     ax.legend(frameon=False, fontsize=8, loc="upper left", labelcolor=INK)
     fig.tight_layout()
@@ -132,12 +139,14 @@ def main():
     p.add_argument("--eval", default=None, help="CSV written by evaluate.py")
     p.add_argument("--out", default="results")
     p.add_argument("--smooth", type=int, default=5, help="trailing window, in evaluations / log rows")
+    p.add_argument("--skip", nargs="*", default=["two_hot_rep"], help="run names left out of the curves")
     args = p.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     root = Path(args.runs)
 
     ev, tr = load_runs(root, "eval.csv"), load_runs(root, "train_metrics.csv")
+    ev, tr = ({k: v for k, v in d.items() if k not in args.skip} for d in (ev, tr))
     line_figure(ev, "stages_cleared", "Stages cleared in a game from 1-1 (in-training evaluation)",
                 "stages cleared", out / "fig_stages_cleared.png", args.smooth)
     line_figure(tr, "q_mean", "Mean predicted Q of the actions taken", "Q", out / "fig_q_mean.png")

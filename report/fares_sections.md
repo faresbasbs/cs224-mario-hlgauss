@@ -101,8 +101,30 @@ start therefore washes out within the first 3% of training.
 **Results of the full method (3 seeds, 2M steps).** All seeds clear 1-1 in the in-training evaluation from about
 350k steps on (`results/fig_stages_cleared.png`). At 2M steps, seeds 0 and 1 clear one stage and seed 2 clears
 two. In the per-stage evaluation (`evaluate.py`, greedy, one game per stage), every seed completes 1-1 and none
-completes another stage. Mean x-distance is 1360 ± 101 on world 1 and 447 ± 19 on the held-out worlds 2-8. The
-comparison with the baseline is TBD (its runs are pending).
+completes another stage. Mean x-distance is 1360 ± 101 on world 1 and 447 ± 19 on the held-out worlds 2-8.
+
+**Comparison** (in-training evaluation, one game from 1-1 every 50k steps; 3 seeds each, 2M steps):
+
+| Run | Stages cleared, all 40 games | Last 10 games (per seed) | Games reaching 1-3 (of 120) |
+|---|---|---|---|
+| Huber DDQN (baseline, Marwan) | 1.32 | 1.73 (1.7, 1.7, 1.8) | 53 |
+| **HL-Gauss (ours)** | 1.05 | 1.30 (1.3, 1.2, 1.4) | 18 |
+| HL-Gauss, σ/ς = 0.25 | 0.84 | 1.00 (1.1, 0.9, 1.0) | 2 |
+| Two-hot (ablation, Marwan) | 0.80 | 0.87 (0.8, 0.8, 1.0) | 0 |
+| Two-hot (replication, ours) | 0.85 | 0.90 (1.0, 0.7, 1.0) | 0 |
+
+- **In our setting HL-Gauss does not beat the regression baseline.** The baseline is ahead from about 0.9M steps
+  on (`results/fig_stages_cleared.png`). This is the opposite of the paper's main claim; possible reasons for the
+  report's claims-vs-reality section:
+  - our budget is small (2M steps vs 200M frames in the paper);
+  - the paper's gains are largest with big networks and noisy targets, and we keep the small starter CNN;
+  - our value range is about 36× wider than the paper's, with rare +500 flag rewards that sit in a handful of bins;
+  - the optimistic initial Q (about 253) costs early steps.
+- **The Gaussian smoothing matters, in the direction the paper predicts.** HL-Gauss beats two-hot, which
+  projects onto 2 bins without smoothing, in both independent sets of two-hot runs, and beats the narrower
+  σ/ς = 0.25. Wider smoothing is better: 0.75 > 0.25 > two-hot.
+- **Value scale.** After the initial transient, Q settles at about 110 for every method, including the baseline
+  (`results/fig_q_mean.png`), so the classification loss does not change the learned value scale.
 
 **Cost.** One update takes 10.1 ms vs. 8.7 ms for the baseline (batch 32, CPU, 20 threads), about 17% more.
 
