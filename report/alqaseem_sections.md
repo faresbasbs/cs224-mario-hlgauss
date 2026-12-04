@@ -59,12 +59,8 @@ HL-Gauss, the two-hot ablation and the σ/ς = 0.25 variation (both of the last 
   seed clears 1-1. On worlds 2-8 it is about 430–450 for all three.
 - So no agent generalises beyond the stages it practised.
 
-**Training diagnostics** (`results/figures/train_metrics.png`):
-- Clipped targets stayed below 0.007% in every run, so the value range [-60, 660] is wide enough.
-- HL-Gauss starts at Q ≈ 253, the middle of the range. After about 300k steps it settles at about 110, the
-  baseline's scale.
-- Wider smoothing gives higher predicted entropy: about 1.3 nats for σ/ς = 0.75, 0.65 for 0.25 and 0.85 for
-  two-hot.
+**Training diagnostics** (`results/figures/train_metrics.png`): clipped targets stayed below 0.007% in every run,
+so the value range is wide enough. The starting Q and the predicted entropy are discussed in §7.
 
 ## 7. Claims vs. reality
 
@@ -85,7 +81,8 @@ HL-Gauss, the two-hot ablation and the σ/ς = 0.25 variation (both of the last 
   fall in only a few of the 101 bins. A narrower range or symlog-scaled bins could help.
 - **Deterministic dynamics.** Mario is deterministic, and the paper itself is inconsistent about whether HL-Gauss
   beats MSE there (§5.2.1 vs. the Fig. 15 caption). Its advantage is clearest with noisy targets.
-- **Optimistic start.** Initial Q is about 253 vs. about 0 for the baseline, which costs the first ~300k steps.
+- **Not the optimistic start.** We tested this one: starting Q near 0 instead of 253 fixes the Q-values but not the
+  performance (1.17 vs. 1.30 stages; §7).
 
 **What does hold:** the paper's mechanism. Spreading the target over neighbouring bins helps: HL-Gauss beats
 two-hot, and wider smoothing beats narrower (σ/ς 0.75 > 0.25 > two-hot), in two independent sets of runs.
@@ -103,4 +100,3 @@ paper's claim that HL-Gauss beats two-hot transfers; the claim that it beats reg
 Natural next steps:
 - a larger network and longer training;
 - a narrower or symlog value range;
-- initialising the output bias so the starting Q is near 0.

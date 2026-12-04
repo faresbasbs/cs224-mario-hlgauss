@@ -16,16 +16,10 @@ selected with `--projection two_hot`; both projections live in `hl_gauss.py`.
 target shares information between neighbouring values. Two-hot is still classification with cross-entropy, so it
 isolates the smoothing: if two-hot did as well as HL-Gauss, the gain would come from the loss alone.
 
-**What a target looks like** (`results/figures/targets_ablation.png`, made by `plot_targets.py`). For a typical
-target y = 103 (bin width 7.1):
-- two-hot gives 2 bins non-zero mass (0.64 and 0.36);
-- HL-Gauss with σ/ς = 0.75 spreads it over 4 bins with more than 1% each, peaking at 0.45.
-
-Neither changes the value the network is trained towards (both have expectation y, up to the clipping at the
-range's edges); they differ in how much the loss rewards predicting a *nearby* value.
-
-**Implementation checks.** `python hl_gauss.py` tests both modes: rows sum to 1, the two-hot expectation equals
-y, HL-Gauss peaks on y, is symmetric and keeps its mean near y, and targets outside [v_min, v_max] are clipped instead of becoming NaN.
+**What a target looks like** (Figure below). For y = 103, two-hot puts the mass on 2 bins (0.64, 0.36); HL-Gauss
+with σ/ς = 0.75 spreads it over 4 (peak 0.45). Both have expectation y; they differ in how much the loss rewards
+predicting a *nearby* value. `python hl_gauss.py` tests both projections (row sums, exact two-hot mean, HL-Gauss
+symmetry and mean, clipping outside the range).
 
 **Runs.** 3 seeds × 2M steps from scratch, identical to the full method otherwise. Run by Marwan on an RTX 5070
 (171 min for the 3 seeds), and again independently by Fares on an RTX 4070 SUPER to check the result.

@@ -20,6 +20,7 @@ BLOBS = {
     "cd7e7e3703e1b3d04abe13d74a458cff": "../results/figures/train_metrics.png",
     "514bbdb47ead0738e66e2c769a56341a": "../results/figures/targets_ablation.png",
     "068afea7e6bdbf2275f9b7636c93a219": "../results/figures/targets_sigma.png",
+    "fe702b436225175ad191c58451a95aa2": "../results/fig_q0.png",
 }
 
 

@@ -44,7 +44,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | Baseline (Huber DDQN, 3 seeds) | Done (Marwan): 2M steps per seed, results in [results/baseline.md](results/baseline.md) |
 | Ablation (two-hot, 3 seeds) | Done (Marwan): 2M steps per seed, results in [results/ablation_two_hot.md](results/ablation_two_hot.md) |
 | Variation σ/ς = 0.25 (3 seeds) | Done (Almothana): 2M steps per seed, results in [results/variation_sigma025.md](results/variation_sigma025.md) |
-| Comparison and figures | Done: `results/fig_*.png`, per-stage evaluation `results/eval_final.csv`, table in `report/fares_sections.md`. Independent replications: `two_hot_rep`, `sigma025_rep` |
+| Comparison and figures | Done: `results/fig_*.png`, per-stage evaluation `results/eval_final.csv`, table in `report/fares_sections.md`. Independent replications: `two_hot_rep`, `sigma025_rep`. Q ≈ 0 variation: `hl_gauss_q0`, `results/fig_q0.png` |
 | Report and slides | Assembled: [report/REPORT.pdf](report/REPORT.pdf) (built from each owner's `report/<name>_sections.md` by `python report/build_report.py`) and [slides/](slides/) |
 
 ## Files
