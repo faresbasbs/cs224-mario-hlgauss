@@ -37,13 +37,14 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | Part | State |
 |---|---|
 | Core method (`hlgauss_ddqn.py`) | Done; sanity checks pass, GPU smoke test passed (222 steps/s on an RTX 4070 SUPER) |
-| Variation σ/ς = 0.25 (3 seeds) | Done (Almothana): 2M steps per seed, results in [results/variation_sigma025.md](results/variation_sigma025.md) |
 | Projection (`hl_gauss.py`) | Done (Abdulaziz): HL-Gauss + two-hot, synthetic tests in `python hl_gauss.py` |
 | Value range `[v_min, v_max]` | **`[-60, 660]`**, confirmed by measured returns (CONTRACT.md §4, `results/value_range.txt`) |
-| Baseline (Huber DDQN, 3 seeds) | Done: 2M steps per seed, results in [results/baseline.md](results/baseline.md) |
 | Step budget | **2M steps per run** (CONTRACT.md §3; benchmark in [docs/compute_budget.md](docs/compute_budget.md)) |
-| Ablation (two-hot, 3 seeds) | Done: 2M steps per seed, results in [results/ablation_two_hot.md](results/ablation_two_hot.md) |
-| Full method + σ/ς = 0.25 variation (3 seeds each) | Done: 2M steps per seed; comparison of all runs in PR #6 and `report/fares_sections.md`, figures `results/fig_*.png` |
+| Full method (HL-Gauss, 3 seeds) | Done (Fares): 2M steps per seed, logs in `results/training/hl_gauss_seed*` |
+| Baseline (Huber DDQN, 3 seeds) | Done (Marwan): 2M steps per seed, results in [results/baseline.md](results/baseline.md) |
+| Ablation (two-hot, 3 seeds) | Done (Marwan): 2M steps per seed, results in [results/ablation_two_hot.md](results/ablation_two_hot.md) |
+| Variation σ/ς = 0.25 (3 seeds) | Done (Almothana): 2M steps per seed, results in [results/variation_sigma025.md](results/variation_sigma025.md) |
+| Comparison and figures | Done: `results/fig_*.png`, per-stage evaluation `results/eval_final.csv`, table in `report/fares_sections.md`. Independent replications: `two_hot_rep`, `sigma025_rep` |
 
 ## Files
 
