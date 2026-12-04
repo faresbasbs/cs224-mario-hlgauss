@@ -117,6 +117,9 @@ class HLGaussConfig(AgentConfig):
     v_max: float = 660.0       # placeholder
     sigma_ratio: float = 0.75  # sigma = sigma_ratio * bin width (paper default; the variation knob)
     projection: str = "hl_gauss"  # "hl_gauss" (method) | "two_hot" (ablation)
+    # None: default initialisation, so an untrained net predicts ~uniform bins and Q starts at the range's middle
+    # (~300 for [-60, 660]). A number: the output bias starts at log p̂(init_q), so Q starts near that value.
+    init_q: float | None = None
 
 
 class HLGaussDDQNAgent(DDQNAgent):
@@ -129,6 +132,18 @@ class HLGaussDDQNAgent(DDQNAgent):
         self.num_updates = 0
         self.sigma = cfg.sigma_ratio * (cfg.v_max - cfg.v_min) / cfg.num_bins
         self._project = None  # loaded on the first update, so evaluation never needs the projection module
+        if cfg.init_q is not None:
+            self.init_output_bias(cfg.init_q)
+
+    @torch.no_grad()
+    def init_output_bias(self, value: float) -> None:
+        """Start every action's prediction at the HL-Gauss target of `value`, so the initial Q is about `value`
+        instead of the middle of the range. Only the last layer's bias changes; the weights keep their
+        default initialisation, so the logits still depend on the state."""
+        p = self.project(torch.tensor([float(value)], device=self.cfg.device))[0]
+        last = self.net.online.head[-1]
+        last.bias.copy_(torch.log(p.clamp_min(1e-6)).repeat(self.action_dim))
+        self.net.target.load_state_dict(self.net.online.state_dict())
 
     def project(self, y: torch.Tensor) -> torch.Tensor:
         if self._project is None:
@@ -245,3 +260,13 @@ if __name__ == "__main__":
         policy.reset()
         assert 0 <= policy.act(state) < A
     print("Checkpoint round trip passed.")
+
+    # 5. init_q: an untrained net starts near init_q instead of the middle of the range
+    cfg0 = HLGaussConfig(num_bins=M, v_min=V_MIN, v_max=V_MAX, projection="two_hot", init_q=0.0, device="cpu")
+    agent0 = HLGaussDDQNAgent((4, 64, 84), A, cfg0)
+    with torch.no_grad():
+        q0, qt = agent0.net(x, prev), agent0.net(x, prev, model="target")
+    mid = (V_MIN + V_MAX) / 2
+    assert q0.abs().mean() < 0.25 * abs(mid), f"init_q=0 should start near 0, got {q0.mean():.2f} (middle {mid})"
+    assert torch.allclose(q0, qt), "Target must start equal to the online network"
+    print(f"init_q check passed (mean initial Q {q0.mean():.2f} vs {net(x, prev).mean():.2f} without it).")

@@ -7,6 +7,7 @@ variations, so teammates do not need to edit this file:
     python train_hlgauss.py --seed 0                          # full method
     python train_hlgauss.py --seed 0 --projection two_hot     # ablation (Abdulaziz)
     python train_hlgauss.py --seed 0 --sigma-ratio 0.25       # variation (Almothana)
+    python train_hlgauss.py --seed 0 --init-q 0 --name hl_gauss_q0   # Q starts near 0 instead of ~300
     python train_hlgauss.py --seed 0 --projection two_hot --steps 20000   # smoke test before Day 3
 
 Outputs in runs/<name>_seed<seed>/: train_metrics.csv, eval.csv, step_XXXXXXX.pt, final.pt
@@ -41,6 +42,8 @@ def parse_args():
     p.add_argument("--v-min", type=float, default=-60.0)      # TBD: from Almothana's return measurement
     p.add_argument("--v-max", type=float, default=660.0)      # TBD (CONTRACT.md, section 4)
     p.add_argument("--sigma-ratio", type=float, default=0.75)
+    p.add_argument("--init-q", type=float, default=None,
+                   help="start the untrained net's Q near this value (e.g. 0) instead of the range's middle")
     p.add_argument("--name", default=None, help="run name; default: the projection mode")
     return p.parse_args()
 
@@ -49,7 +52,8 @@ def main():
     args = parse_args()
     seed_everything(args.seed)
     cfg = HLGaussConfig(**BASE, num_bins=args.num_bins, v_min=args.v_min, v_max=args.v_max,
-                        sigma_ratio=args.sigma_ratio, projection=args.projection, device=DEVICE)
+                        sigma_ratio=args.sigma_ratio, projection=args.projection, init_q=args.init_q,
+                        device=DEVICE)
     out = Path("runs") / f"{args.name or args.projection}_seed{args.seed}"
     out.mkdir(parents=True, exist_ok=True)
 
