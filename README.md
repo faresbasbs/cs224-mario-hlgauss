@@ -42,6 +42,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | Baseline (Huber DDQN, 3 seeds) | Done: 2M steps per seed, results in [results/baseline.md](results/baseline.md) |
 | Step budget | **2M steps per run** (CONTRACT.md §3; benchmark in [docs/compute_budget.md](docs/compute_budget.md)) |
 | Ablation (two-hot, 3 seeds) | Done: 2M steps per seed, results in [results/ablation_two_hot.md](results/ablation_two_hot.md) |
+| Full method + σ/ς = 0.25 variation (3 seeds each) | Done: 2M steps per seed; comparison of all runs in PR #6 and `report/fares_sections.md`, figures `results/fig_*.png` |
 
 ## Files
 
@@ -61,7 +62,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `verify.py` | Plays one game and reports stages cleared and score (starter) |
 | `pretrained.pt` | Starter DDQN checkpoint (1M steps) |
 | `wheels/` | Course build of `nes-py` |
-| `results/` | Result CSVs and summaries; the baseline is in `results/baseline.md` |
+| `results/` | Result CSVs, summaries and figures: training logs in `results/training/`, per-stage evaluation in `results/eval_final.csv`, baseline in `results/baseline.md`, ablation in `results/ablation_two_hot.md` |
 | `docs/compute_budget.md` | Step budget, benchmark results, hardware and run plan |
 
 ## Setup
