@@ -19,102 +19,50 @@ ul, ol { margin: 4px 0 8px; padding-left: 22px; } li { margin: 2px 0; } p { marg
 <p><strong>Code:</strong> https://github.com/faresbasbs/cs224-mario-hlgauss. Its README lists the command that reproduces every run and figure.</p>
 <h2>1. Paper summary</h2>
 <p><em>Owner: Fares</em></p>
-<p><strong>Paper.</strong> J. Farebrother et al., <em>Stop Regressing: Training Value Functions via Classification for Scalable Deep RL</em>, ICML 2024 (arXiv 2403.03950).</p>
-<p><strong>Problem.</strong> Value-based deep RL learns Q(s, a) by regression: the network minimises the squared or Huber error to a bootstrapped target y = r + γ Q_target(s', a'). These targets are noisy, and they keep moving as the policy and the target network change. The regression loss also scales with the magnitude of the target. The authors argue that this is a main reason value-based RL does not improve when the networks get larger, while supervised learning, which uses cross-entropy, does.</p>
-<p><strong>Core idea: train the value function as a classifier.</strong></p>
-<ol><li>
-Split the value range [v_min, v_max] into m equal bins.
-</li><li>
-For each action, the network outputs m logits, i.e. a categorical distribution over the bins. The Q-value is the expectation of that distribution.
-</li><li>
-Turn the scalar target y into a target distribution over the bins.
-</li><li>
-Minimise the cross-entropy between the target distribution and the prediction.
-</li></ol>
-<p>The paper compares three ways to build the target distribution:</p>
-<ul><li>
-<strong>Two-hot</strong>: put all the mass on the two bins next to y, so that the expectation equals y exactly.
-</li><li>
-<strong>HL-Gauss</strong> (recommended): place a Gaussian N(y, σ²) on y and give each bin the probability mass that falls inside it. The smoothing spreads the mass over several neighbouring bins. Neighbouring bins hold similar values, so the loss uses the order of the bins, which two-hot ignores.
-</li><li>
-<strong>C51</strong>: the categorical distributional RL target.
-</li></ul>
-<p><strong>Key equations.</strong> Bin width ς = (v_max − v_min)/m, edges z_i = v_min + iς, centres c_i = z_i + ς/2, σ = 0.75ς.</p>
+<p>We implemented <em>Stop Regressing: Training Value Functions via Classification for Scalable Deep RL</em> by J. Farebrother et al. (ICML 2024, arXiv 2403.03950).</p>
+<p>In DQN-style methods the Q-network is normally trained by regression. It is pushed towards a bootstrapped target y = r + γ Q_target(s', a') with a squared or Huber loss. The paper points out three problems with this. The target is noisy, it keeps moving as the policy and the target network change, and the size of the loss depends on the size of the target. The authors argue that this is a big reason why value-based RL doesn't get better when you make the network bigger, while supervised learning, which uses cross-entropy, does.</p>
+<p>Their fix is to train the value function as a classifier instead. The range of possible values [v_min, v_max] is cut into m equal bins, and for each action the network outputs m logits, so it predicts a probability for every bin. The Q-value is just the expected value under those probabilities. The scalar target y is then turned into a target distribution over the same bins, and the network is trained with cross-entropy between the two.</p>
+<p>How you turn y into a distribution is the interesting part, and the paper compares three options. Two-hot puts all the probability on the two bins on either side of y, split so the expected value is exactly y. HL-Gauss, which is the one they recommend, places a Gaussian N(y, σ²) on y and gives each bin the probability that falls inside it. This spreads the target over a few neighbouring bins, and since neighbouring bins hold similar values, the loss now "knows" which bins are close to each other. Two-hot throws that information away. The third option is the C51 target from distributional RL.</p>
+<p>With bin width ς = (v_max − v_min)/m, edges z_i = v_min + iς, centres c_i = z_i + ς/2 and σ = 0.75ς, the method is:</p>
 <ul><li>
 Q_θ(s, a) = Σ_i softmax(ℓ_θ(s, a))_i · c_i
 </li><li>
-y = r + γ (1 − d) Q_target(s', argmax_a' Q_θ(s', a'))  (the Double DQN target, unchanged)
+y = r + γ (1 − d) Q_target(s', argmax_a' Q_θ(s', a'))  (the usual Double DQN target)
 </li><li>
 p̂_i(y) = [Φ((z_{i+1} − y)/σ) − Φ((z_i − y)/σ)] / [Φ((v_max − y)/σ) − Φ((v_min − y)/σ)]
 </li><li>
 L(θ) = − Σ_i p̂_i(y) · log softmax(ℓ_θ(s, a))_i
 </li></ul>
-<p>Φ is the standard normal CDF. The denominator renormalises the target to the mass that lies inside the range.</p>
-<p><strong>Main claims</strong> (those we test, with paper references):</p>
-<table><thead><tr><th></th><th>Claim</th></tr></thead><tbody><tr><td>C1</td><td>HL-Gauss beats regression (MSE) for online DQN on Atari: better in about 3/4 of 60 games (Fig. 4)</td></tr><tr><td>C2</td><td>HL-Gauss beats two-hot; online, two-hot is even worse than MSE (Fig. 4)</td></tr><tr><td>C4</td><td>A wide range of σ/ς works, and all of them beat two-hot (§5.1.2, Fig. 13)</td></tr></tbody></table>
-<p>They also claim more robustness to noisy targets (C5) and to non-stationarity (C6), and that the gains grow with network size.</p>
-<p><strong>Assumptions and limitations.</strong></p>
-<ul><li>
-The returns lie in a known, bounded range. The method adds three hyperparameters: v_min, v_max and σ (or m).
-</li><li>
-What happens to targets outside the range is not discussed. The reference code does not clip them, and gives NaN when y is far outside the range.
-</li><li>
-The paper's explanation of <em>why</em> classification helps is partly empirical. The authors say cross-entropy alone does not fully solve the problems it targets (§7).
-</li><li>
-The text (§5.2.1) and the Figure 15 caption disagree about when HL-Gauss beats MSE, for stochastic vs. deterministic dynamics. This matters for Mario, which is deterministic.
-</li></ul>
+<p>Here Φ is the standard normal CDF, and the denominator rescales the target so it only counts the part of the Gaussian that lies inside the range.</p>
+<p>These are the claims from the paper that we test:</p>
+<table><thead><tr><th></th><th>Claim</th></tr></thead><tbody><tr><td>C1</td><td>HL-Gauss does better than regression (MSE) for online DQN on Atari, in about 3/4 of 60 games (Fig. 4)</td></tr><tr><td>C2</td><td>HL-Gauss does better than two-hot; in the online setting two-hot is even worse than MSE (Fig. 4)</td></tr><tr><td>C4</td><td>A wide range of σ/ς values works, and all of them beat two-hot (§5.1.2, Fig. 13)</td></tr></tbody></table>
+<p>The paper also claims that classification is more robust to noisy targets (C5) and to non-stationarity (C6), and that the gains grow with network size.</p>
+<p>A few things about the paper are worth keeping in mind. The method only works if the returns stay inside a known range, and it adds three hyperparameters (v_min, v_max and σ, or m). The paper doesn't say what to do when a target falls outside the range, and the reference code doesn't clip, so it returns NaN when y is far outside. The explanation of <em>why</em> classification helps is mostly empirical, and the authors themselves say cross-entropy doesn't fully solve the problems it is aimed at (§7). Finally, the text in §5.2.1 and the caption of Figure 15 contradict each other on whether HL-Gauss beats MSE when the dynamics are stochastic or deterministic. That one matters for us, because Mario is deterministic.</p>
 <h2>2. Why this paper for Mario</h2>
 <p><em>Owner: Fares</em></p>
-<p>HL-Gauss changes <em>how the value function is learned</em>, so it targets Mario's value-learning problems rather than exploration:</p>
-<ul><li>
-<strong>Reward scale and rare large rewards.</strong> Mario's training reward is not clipped. Most steps are worth between −31 and +12, but clearing a stage is worth +500. Discounted returns run from about −49 to 577. Under a squared or Huber loss, the rare flag transitions produce errors 50× larger than everything else and dominate the gradients. Cross-entropy over bins is bounded per sample, whatever the size of the target, which is exactly the scale-invariance the paper argues for.
-</li><li>
-<strong>Non-stationary targets.</strong> Every time the agent reaches a new part of a stage, the returns it bootstraps from change. The paper claims classification is more robust to such moving targets (C6).
-</li><li>
-<strong>Sample efficiency.</strong> We have a fixed 2M-step budget. The paper reports that HL-Gauss learns faster than regression on Atari at the same number of frames (C1), which is the claim we can test most directly.
-</li></ul>
-<p>It does <strong>not</strong> target sparse rewards or exploration: the shaped x-progress reward is dense, and the ε-greedy exploration is unchanged. It is also a cheap change to the course's Double DQN: only the output layer and the loss differ, so a baseline comparison isolates the paper's contribution.</p>
+<p>HL-Gauss changes how the value function is learned, not how the agent explores, so we picked it for the problems Mario causes when learning values.</p>
+<p>The biggest one is the reward scale. Mario's training reward isn't clipped. Most steps are worth somewhere between −31 and +12, but finishing a stage is worth +500, and the discounted returns go from about −49 to 577. With a squared or Huber loss, the few transitions where Mario reaches the flag produce errors around 50× bigger than everything else, so they end up dominating the gradient. Cross-entropy over bins is bounded for every sample no matter how large the target is, which is exactly the scale-invariance the paper argues for.</p>
+<p>The targets also keep moving. Every time the agent gets a bit further into a stage, the returns it bootstraps from change, and the paper says classification copes with that better (C6). And we only have 2M steps per run, so sample efficiency matters. The paper reports that HL-Gauss learns faster than regression on Atari for the same number of frames (C1), and that is the claim we can test most directly.</p>
+<p>What it does <strong>not</strong> try to fix is exploration or sparse rewards. The shaped x-progress reward is already dense, and we kept the same ε-greedy exploration. We also liked that it's a small change to the course's Double DQN: only the output layer and the loss are different, so comparing against the baseline tells us what the paper's idea adds and nothing else.</p>
 <h2>3. Implementation</h2>
 <p><em>Owner: Fares</em></p>
-<p><strong>What changes relative to the baseline.</strong> Only the value representation and the loss. The baseline is the course's Double DQN with the Huber loss (<code>ddqn.py</code>). Our method is <code>hlgauss_ddqn.py</code> with the projection from <code>hl_gauss.py</code> (Abdulaziz).</p>
-<p><strong>Network.</strong> The starter network is unchanged up to the last layer:</p>
+<p>Our method only changes how the value is represented and what loss is used. The baseline is the course's Double DQN with the Huber loss (<code>ddqn.py</code>), and ours is <code>hlgauss_ddqn.py</code>, which uses the projection that Abdulaziz wrote in <code>hl_gauss.py</code>.</p>
+<p>The network is the starter network up to the last layer: three convolutional layers with 64 channels (8×8 stride 4, 4×4 stride 2, 2×2 stride 1) on a stack of 4 grayscale 64 × 84 frames, then the features are joined with the one-hot previous action and passed through a 512-unit hidden layer. The last layer outputs A × m logits instead of A values (A = 8 actions, m = 101 bins), and the forward pass returns the expected Q-values Σ p_i c_i. Because of that, action selection, the Double DQN target and the evaluation code work exactly as they do for the baseline.</p>
+<p>Each update takes a batch of 32 transitions from the replay buffer. We compute the Double DQN target y from the expected Q-values (the online network picks a* in s' and the target network scores it), clip y to [v_min, v_max], and turn it into a distribution over the bins with HL-Gauss. The loss is the cross-entropy between that distribution and the online network's logits for the action that was taken, with no gradient through the target. Like the baseline, we clip the gradient norm to 10 and copy the online network into the target network every 2k updates.</p>
+<p>We had to change a few things to make the method fit Mario:</p>
 <ul><li>
-3 convolutional layers (64 channels; 8×8 stride 4, 4×4 stride 2, 2×2 stride 1) on the stack of 4 frames (64 × 84, grayscale)
+The paper's value range [-10, 10] assumes clipped Atari rewards, which Mario doesn't have (−31 to +12 per step, +500 per stage). We measured the discounted returns and got [-49, 577] (§7.1), so we use <strong>[-60, 660]</strong>.
 </li><li>
-the features are concatenated with the one-hot previous action
+That range is about 36× wider than the paper's, so we use <strong>101 bins instead of 51</strong>. With 51, each bin would be about 14 wide, roughly the most one step can earn. With 101 it's about 7.
 </li><li>
-a 512-unit hidden layer
+We <strong>clip the target</strong> to [v_min, v_max] before projecting it, so the formula can't produce NaN. We logged how often this happens and it was under 0.007% of targets in every run, so the range isn't too tight.
+</li><li>
+From the starter code we kept the previous action as an input, because the frame stack can't show whether A is being held, and we kept treating a lost life as a terminal transition, because lives aren't in the observation.
 </li></ul>
-<p>The output layer has A × m logits instead of A values (A = 8 actions, m = 101 bins). The forward pass returns the expected Q-values Σ p_i c_i. Action selection, the Double DQN target and the evaluation interface are therefore the same as the baseline's.</p>
-<p><strong>Update.</strong> For a batch of 32 transitions from the replay buffer:</p>
-<ol><li>
-Compute the Double DQN target y from expected Q-values: the online network picks a* in s', and the target network evaluates it.
-</li><li>
-Clip y to [v_min, v_max] and project it onto the bins with HL-Gauss.
-</li><li>
-Minimise the cross-entropy between that distribution and the online network's logits for the action taken. No gradient flows through the target.
-</li><li>
-Clip the gradient norm to 10, as in the baseline. Copy the online network to the target network every 2k updates.
-</li></ol>
-<p><strong>Changes for Mario, and why.</strong></p>
-<ul><li>
-<strong>Value range [-60, 660]</strong> instead of the paper's [-10, 10] for clipped Atari rewards. Mario's reward is not clipped (−31 to +12 per step, +500 per stage), and the measured discounted returns lie in [-49, 577] (§7.1).
-</li><li>
-<strong>101 bins instead of 51.</strong> Our range is about 36× wider than the paper's. With 51 bins one bin would be about 14 wide, roughly one step's maximum reward. With 101 bins it is about 7.
-</li><li>
-<strong>Clipping the target.</strong> We clip y to [v_min, v_max] before the projection, so the paper's formula cannot produce NaN. We log the clipped fraction: it stayed below 0.007% in every run, so the range is not too narrow.
-</li><li>
-<strong>Kept from the starter:</strong>
-<ul><li>
-the previous-action input, because the frame stack does not show whether A is held;
-</li><li>
-lost lives stored as terminal transitions, because lives are not in the observation.
-</li></ul>
-</li></ul>
-<p><strong>Hyperparameters.</strong> These are identical to the baseline, so the only difference is the loss:</p>
+<p>All hyperparameters are the same as the baseline's, so the loss is the only difference between the two:</p>
 <table><thead><tr><th>Hyperparameter</th><th>Value</th></tr></thead><tbody><tr><td>γ</td><td>0.9</td></tr><tr><td>Optimiser, learning rate</td><td>Adam, 2.5e-4</td></tr><tr><td>Batch size</td><td>32</td></tr><tr><td>Replay buffer</td><td>30k transitions; learning starts after 5k</td></tr><tr><td>Target network sync</td><td>every 2k updates</td></tr><tr><td>ε-greedy</td><td>1.0 → 0.05, ×0.99999 per step (reaches 0.05 after about 300k steps)</td></tr><tr><td>Budget</td><td>2M environment steps per run, from random weights, 3 seeds (0, 1, 2)</td></tr><tr><td>HL-Gauss</td><td>m = 101 bins, [v_min, v_max] = [-60, 660], σ/ς = 0.75</td></tr></tbody></table>
-<p><strong>Training reward.</strong> We use the course's shaped training reward for every method: x-progress, time penalty, −25 on death, +500 per stage, and the stall kill after 15 steps without progress. All evaluation uses the unshaped game.</p>
-<p><strong>Cost and checks.</strong> One update costs about 17% more than the baseline's on the CPU (10.1 vs. 8.7 ms) and almost nothing extra on the GPU. Every 10k steps we log the cross-entropy, mean predicted Q, mean target, the predicted entropy and the fraction of clipped targets. <code>python hlgauss_ddqn.py</code> runs sanity checks (shapes, expected Q, a learning step, a checkpoint round trip, <code>init_q</code>); <code>python train_hlgauss.py --seed N</code> reproduces a run.</p>
+<p>Every method trains on the course's shaped reward (x-progress, a time penalty, −25 for dying, +500 per stage, and the episode ends after 15 steps without progress), and all evaluation uses the normal, unshaped game.</p>
+<p>The method is cheap to run. An update takes about 17% longer than the baseline's on the CPU (10.1 vs. 8.7 ms) and about the same on the GPU. Every 10k steps we log the cross-entropy, the mean predicted Q, the mean target, the entropy of the prediction and the fraction of clipped targets. Running <code>python hlgauss_ddqn.py</code> does the sanity checks (shapes, expected Q, a learning step, saving and loading a checkpoint, <code>init_q</code>), and <code>python train_hlgauss.py --seed N</code> reproduces a run.</p>
 <h2>4. Results vs. baseline</h2>
 <h3>4.1 Baseline: Double DQN with the Huber loss</h3>
 <p><em>Owner: Marwan</em></p>
@@ -139,20 +87,20 @@ Same budget (2M environment steps), same seeds (0, 1, 2), same logs (<code>train
 <strong>Every stage</strong> (<code>evaluate.py</code>). One greedy game starting at each of the 32 stages, ending at the flag or the first death. Completion and x-distance, split into seen (world 1) and held-out (worlds 2-8).
 </li></ol>
 <p><strong>No checkpoint selection.</strong> Every number comes from <code>final.pt</code> at 2M steps or from the fixed evaluation schedule. Nothing was chosen by looking at held-out results.</p>
-<p><strong>Runs compared:</strong> 3 seeds × 2M steps each, identical settings apart from the value loss: the Huber baseline, HL-Gauss, the two-hot ablation and the σ/ς = 0.25 variation (both of the last two also replicated independently).</p>
+<p><strong>Runs compared:</strong> 3 seeds × 2M steps each, identical settings apart from the value loss: the Huber baseline, HL-Gauss, the two-hot ablation and the σ/ς = 0.25 variation. The baseline, two-hot and σ/ς = 0.25 were also replicated independently on a second machine.</p>
 <h3>4.3 Results</h3>
 <p><em>Owner: Alqaseem</em></p>
 <p><strong>Learning curves</strong> (<code>results/fig_stages_cleared.png</code>, <code>results/figures/eval_curves.png</code>):</p>
-<table><thead><tr><th>Run</th><th>Stages cleared, all 40 games</th><th>Last 10 games: mean (per seed)</th><th>Games reaching 1-3 (of 120)</th></tr></thead><tbody><tr><td>Huber DDQN baseline</td><td>1.32</td><td><strong>1.73</strong> (1.7, 1.7, 1.8)</td><td>53</td></tr><tr><td>HL-Gauss (σ/ς = 0.75)</td><td>1.05</td><td>1.30 (1.3, 1.2, 1.4)</td><td>18</td></tr><tr><td>HL-Gauss, σ/ς = 0.25</td><td>0.88</td><td>0.97 (1.0, 0.9, 1.0)</td><td>3</td></tr><tr><td>Two-hot ablation</td><td>0.80</td><td>0.87 (0.8, 0.8, 1.0)</td><td>0</td></tr><tr><td><em>Replication: σ/ς = 0.25</em></td><td>0.84</td><td>1.00 (1.1, 0.9, 1.0)</td><td>2</td></tr><tr><td><em>Replication: two-hot</em></td><td>0.85</td><td>0.90 (1.0, 0.7, 1.0)</td><td>0</td></tr></tbody></table>
+<table><thead><tr><th>Run</th><th>Stages cleared, all 40 games</th><th>Last 10 games: mean (per seed)</th><th>Games reaching 1-3 (of 120)</th></tr></thead><tbody><tr><td>Huber DDQN baseline</td><td>1.32</td><td><strong>1.73</strong> (1.7, 1.7, 1.8)</td><td>53</td></tr><tr><td>HL-Gauss (σ/ς = 0.75)</td><td>1.05</td><td>1.30 (1.3, 1.2, 1.4)</td><td>18</td></tr><tr><td>HL-Gauss, σ/ς = 0.25</td><td>0.88</td><td>0.97 (1.0, 0.9, 1.0)</td><td>3</td></tr><tr><td>Two-hot ablation</td><td>0.80</td><td>0.87 (0.8, 0.8, 1.0)</td><td>0</td></tr><tr><td><em>Replication: σ/ς = 0.25</em></td><td>0.84</td><td>1.00 (1.1, 0.9, 1.0)</td><td>2</td></tr><tr><td><em>Replication: two-hot</em></td><td>0.85</td><td>0.90 (1.0, 0.7, 1.0)</td><td>0</td></tr><tr><td><em>Replication: baseline</em></td><td>1.20</td><td>1.47 (1.6, 1.7, 1.1)</td><td>38</td></tr></tbody></table>
 <ul><li>
 Every method learns to clear 1-1 by about 400k steps.
 </li><li>
 After about 0.9M steps the baseline pulls ahead and keeps improving. HL-Gauss improves more slowly, and two-hot and σ = 0.25 plateau at about one stage.
 </li><li>
-The seed ranges of the baseline and HL-Gauss do not overlap: the worst baseline seed scores 1.7, the best HL-Gauss seed 1.4. The ranking baseline &gt; HL-Gauss &gt; σ 0.25 ≈ two-hot is the same in both independent sets of ablation and variation runs.
+In the first set the seed ranges of the baseline and HL-Gauss do not overlap (worst baseline seed 1.7, best HL-Gauss seed 1.4). The baseline replication scores lower, 1.47, and one of its seeds (1.1) falls below every HL-Gauss seed, so the gap is real but smaller than the first set suggests: 1.60 over all 6 baseline seeds vs. 1.30. The ranking baseline &gt; HL-Gauss &gt; σ 0.25 ≈ two-hot holds in both independent sets of runs.
 </li></ul>
-<p><strong>Held-out stage 2-1</strong> (<code>results/figures/heldout.png</code>). <strong>No agent clears 2-1.</strong> Furthest x:</p>
-<table><thead><tr><th>Run</th><th>Greedy (3 games)</th><th>ε = 0.05 (30 games)</th></tr></thead><tbody><tr><td>HL-Gauss</td><td>903 ± 135</td><td>1024</td></tr><tr><td>two-hot (replication)</td><td>689</td><td>912</td></tr><tr><td>σ/ς = 0.25 (replication)</td><td>939</td><td>915</td></tr><tr><td>baseline</td><td>[pending Marwan's <code>final.pt</code>]</td><td></td></tr></tbody></table>
+<p><strong>Held-out stage 2-1</strong> (<code>results/figures/heldout.png</code>). <strong>No agent clears 2-1</strong>, and the baseline's lead on world 1 does not carry over: in both sets of baseline runs it gets no further than HL-Gauss. The greedy game is a single game per seed and swings a lot (one seed of each baseline set dies at x = 40), so we compare the ε = 0.05 means. Furthest x (Marwan's runs: <code>results/heldout_2-1.md</code>):</p>
+<table><thead><tr><th>Run</th><th>Greedy (3 games)</th><th>ε = 0.05 (30 games)</th></tr></thead><tbody><tr><td>HL-Gauss</td><td>903 ± 135</td><td><strong>1024</strong></td></tr><tr><td>two-hot (Marwan)</td><td>761 ± 348</td><td>790</td></tr><tr><td>two-hot (replication)</td><td>689 ± 156</td><td>912</td></tr><tr><td>σ/ς = 0.25 (replication)</td><td>939 ± 433</td><td>915</td></tr><tr><td>baseline (Marwan)</td><td>314 ± 204</td><td>866</td></tr><tr><td>baseline (replication)</td><td>705 ± 470</td><td>983</td></tr></tbody></table>
 <p><strong>Every stage</strong> (<code>results/fig_eval_stages.png</code>):</p>
 <ul><li>
 Every HL-Gauss and σ = 0.25 seed clears 1-1 when started there, and nothing else.
@@ -190,7 +138,7 @@ Two-hot is also worse than the Huber baseline (1.73), which matches the paper's 
 <p><em>Figure: The training target for y = 103 over the bins: two-hot, HL-Gauss with σ/ς = 0.25 and with 0.75 (<code>plot_targets.py</code>). At 0.25 the Gaussian is narrower than a bin, so the target is almost two-hot.</em></p>
 <h2>6. Claims vs. reality</h2>
 <p><em>Owner: Alqaseem</em></p>
-<table><thead><tr><th>Claim (paper)</th><th>Our test</th><th>Result</th><th>Verdict</th></tr></thead><tbody><tr><td>C1: HL-Gauss beats regression for online DQN (Fig. 4)</td><td>Full method vs. Huber baseline, same budget, 3 seeds</td><td>1.30 vs. <strong>1.73</strong> stages; baseline ahead from about 0.9M steps</td><td><strong>Not reproduced</strong></td></tr><tr><td>C2: HL-Gauss beats two-hot (Fig. 4)</td><td>Ablation, two independent sets of 3 seeds</td><td><strong>1.30</strong> vs. 0.87 and 0.90</td><td><strong>Reproduced</strong></td></tr><tr><td>C4: a wide range of σ/ς works and beats two-hot (§5.1.2, Fig. 13)</td><td>σ/ς = 0.25 vs. 0.75, two independent sets</td><td>0.97 and 1.00 vs. <strong>1.30</strong>; barely above two-hot (0.87–0.90)</td><td><strong>Partly</strong>: σ matters more than claimed</td></tr><tr><td>C6: copes better with non-stationary targets (§5.2.3)</td><td>Indirect: targets shift when new stages are reached</td><td>Not separable from C1 in our budget</td><td>Not tested</td></tr></tbody></table>
+<table><thead><tr><th>Claim (paper)</th><th>Our test</th><th>Result</th><th>Verdict</th></tr></thead><tbody><tr><td>C1: HL-Gauss beats regression for online DQN (Fig. 4)</td><td>Full method vs. Huber baseline, same budget, 3 seeds</td><td>1.30 vs. <strong>1.73</strong> stages (replication: 1.47); baseline ahead from about 0.9M steps</td><td><strong>Not reproduced</strong></td></tr><tr><td>C2: HL-Gauss beats two-hot (Fig. 4)</td><td>Ablation, two independent sets of 3 seeds</td><td><strong>1.30</strong> vs. 0.87 and 0.90</td><td><strong>Reproduced</strong></td></tr><tr><td>C4: a wide range of σ/ς works and beats two-hot (§5.1.2, Fig. 13)</td><td>σ/ς = 0.25 vs. 0.75, two independent sets</td><td>0.97 and 1.00 vs. <strong>1.30</strong>; barely above two-hot (0.87–0.90)</td><td><strong>Partly</strong>: σ matters more than claimed</td></tr><tr><td>C6: copes better with non-stationary targets (§5.2.3)</td><td>Indirect: targets shift when new stages are reached</td><td>Not separable from C1 in our budget</td><td>Not tested</td></tr></tbody></table>
 <h2>7. Design variations</h2>
 <h3>7.1 Variation: a narrower Gaussian, σ/ς = 0.25 instead of 0.75</h3>
 <p><em>Owner: Almothana</em></p>
@@ -212,17 +160,17 @@ Two-hot is also worse than the Huber baseline (1.73), which matches the paper's 
 <p>The narrower gaussian lost about 0.3 against the wider one but it's still above two-hot by 0.1</p>
 <h3>7.2 Variation: start Q near 0 instead of 253</h3>
 <p><em>Owner: Fares</em></p>
-<p><strong>We changed the initial Q because we observed it starting at 253.</strong> An untrained categorical network predicts an almost uniform distribution over the bins, so its expected Q is the middle of the range: 253 in our runs, while the baseline starts at 0 and real returns are mostly between −25 and 150. Early targets are therefore far too optimistic, and the HL-Gauss Q-value takes about 300k steps to fall to the baseline's level (<code>results/fig_q0.png</code>). We suspected this cost HL-Gauss its early learning, and listed it as one reason the baseline wins.</p>
-<p><strong>Change.</strong> <code>--init-q 0</code> sets the output layer's bias to log p̂(0), the HL-Gauss target for a value of 0, so the untrained network's distribution sits on 0 (<code>init_output_bias</code> in <code>hlgauss_ddqn.py</code>). Nothing else changes: 3 seeds × 2M steps, same settings.</p>
-<p><strong>Result.</strong> The fix works on the Q-values: they start at about 6, like the baseline's, and rise with it. It does <strong>not</strong> help performance:</p>
-<table><thead><tr><th>Run</th><th>Last 10 games (per seed)</th><th>All 40 games</th><th>Games reaching 1-3 (of 120)</th><th>Held-out 2-1, furthest x (greedy / ε = 0.05)</th></tr></thead><tbody><tr><td>HL-Gauss (Q starts ≈ 253)</td><td>1.30 (1.3, 1.2, 1.4)</td><td>1.05</td><td>18</td><td>903 / 1024</td></tr><tr><td>HL-Gauss, Q starts ≈ 0</td><td>1.17 (1.3, 1.1, 1.1)</td><td>1.00</td><td>10</td><td>910 / 875</td></tr><tr><td>Huber baseline</td><td>1.73 (1.7, 1.7, 1.8)</td><td>1.32</td><td>53</td><td>pending</td></tr></tbody></table>
-<p>Over the first 10 evaluations (500k steps) it is marginally ahead (0.70 vs. 0.63 stages), and later it is slightly behind; both differences are within the seed spread. <strong>So the optimistic start is not why the baseline wins</strong>: we can rule it out as an explanation for claim C1 failing.</p>
+<p>We changed the starting Q because we noticed it started at 253. An untrained categorical network gives roughly the same probability to every bin, so its expected Q lands in the middle of the range, which is 253 for us. The baseline starts at 0, and real returns are mostly between −25 and 150. So early on, HL-Gauss is bootstrapping from targets that are far too optimistic, and it takes about 300k steps for its Q to come down to the baseline's level (<code>results/fig_q0.png</code>). We suspected this was holding HL-Gauss back early in training, and it was one of our guesses for why the baseline wins.</p>
+<p>To test it, <code>--init-q 0</code> sets the bias of the output layer to log p̂(0), the HL-Gauss target for a value of 0, so the untrained network's prediction starts centred on 0 (<code>init_output_bias</code> in <code>hlgauss_ddqn.py</code>). Everything else stayed the same: 3 seeds × 2M steps with the same settings.</p>
+<p>It fixed the Q-values, which now start at about 6 like the baseline's and grow with it. But it did <strong>not</strong> make the agent any better:</p>
+<table><thead><tr><th>Run</th><th>Last 10 games (per seed)</th><th>All 40 games</th><th>Games reaching 1-3 (of 120)</th><th>Held-out 2-1, furthest x (greedy / ε = 0.05)</th></tr></thead><tbody><tr><td>HL-Gauss (Q starts ≈ 253)</td><td>1.30 (1.3, 1.2, 1.4)</td><td>1.05</td><td>18</td><td>903 / 1024</td></tr><tr><td>HL-Gauss, Q starts ≈ 0</td><td>1.17 (1.3, 1.1, 1.1)</td><td>1.00</td><td>10</td><td>910 / 875</td></tr><tr><td>Huber baseline</td><td>1.73 (1.7, 1.7, 1.8)</td><td>1.32</td><td>53</td><td>314 / 866</td></tr></tbody></table>
+<p>Over the first 10 evaluations (500k steps) it's slightly ahead (0.70 vs. 0.63 stages), and later it's slightly behind, but both gaps are within the spread between seeds. <strong>So the optimistic start isn't why the baseline wins</strong>, and we can cross it off as the reason claim C1 fails.</p>
 <p>---</p>
 <figure><img src="../results/fig_q0.png" alt="Left: mean predicted Q over the first 500k steps. Right: stages cleared per evaluation game. Mean over 3 seeds, band = min to max."></figure>
 <p><em>Figure: Left: mean predicted Q over the first 500k steps. Right: stages cleared per evaluation game. Mean over 3 seeds, band = min to max.</em></p>
 <h2>8. Contribution statement</h2>
 <p>Each of us explains our own part in the TA interview. Code is in the repository; "runs" means the 3 × 2M-step training runs.</p>
-<table><thead><tr><th>Member</th><th>Developed</th><th>Report / slides</th></tr></thead><tbody><tr><td><strong>Fares</strong></td><td>Core method: <code>hlgauss_ddqn.py</code> (categorical Q-network, HL-Gauss Double DQN update, target clipping, <code>init_q</code>), <code>train_hlgauss.py</code>, the shared contract (<code>CONTRACT.md</code>). Full-method runs, independent replications of the ablation and variation, the Q ≈ 0 variation. All-stage evaluation (<code>evaluate.py</code>), figures (<code>plot_results.py</code>, <code>plot_targets.py</code>), game recordings (<code>record_games.py</code>).</td><td>Paper summary, why Mario, implementation; slides 1–3</td></tr><tr><td><strong>Marwan</strong></td><td>Baseline: <code>train_baseline.py</code> (Huber Double DQN sharing every setting with the method), the compute budget benchmark (<code>docs/compute_budget.md</code>). Baseline and two-hot ablation runs.</td><td>Baseline, compute; slides 4–5</td></tr><tr><td><strong>Abdulaziz</strong></td><td>Projection: <code>hl_gauss.py</code>, HL-Gauss and two-hot targets with their tests (<code>python hl_gauss.py</code>). Owner of the two-hot ablation.</td><td>Ablation; slide on the ablation</td></tr><tr><td><strong>Almothana</strong></td><td>Value range: reward-code analysis and <code>measure_returns.py</code> (measured returns that set [−60, 660]). σ/ς = 0.25 variation runs.</td><td>Value range, design variation; slide on the variation</td></tr><tr><td><strong>Alqaseem</strong></td><td>Held-out protocol and <code>eval_heldout.py</code> (stage 2-1, greedy + ε = 0.05), <code>plot_report.py</code> (report figures, summary table).</td><td>Evaluation, results, claims vs. reality, discussion; report and slide assembly</td></tr></tbody></table>
+<table><thead><tr><th>Member</th><th>Developed</th><th>Report / slides</th></tr></thead><tbody><tr><td><strong>Fares</strong></td><td>Core method: <code>hlgauss_ddqn.py</code> (categorical Q-network, HL-Gauss Double DQN update, target clipping, <code>init_q</code>), <code>train_hlgauss.py</code>, the shared contract (<code>CONTRACT.md</code>). Full-method runs, independent replications of the baseline, the ablation and the variation, the Q ≈ 0 variation, the held-out 2-1 runs. All-stage evaluation (<code>evaluate.py</code>), figures (<code>plot_results.py</code>, <code>plot_targets.py</code>), game recordings (<code>record_games.py</code>).</td><td>Paper summary, why Mario, implementation; slides 1–3</td></tr><tr><td><strong>Marwan</strong></td><td>Baseline: <code>train_baseline.py</code> (Huber Double DQN sharing every setting with the method), the compute budget benchmark (<code>docs/compute_budget.md</code>). Baseline and two-hot ablation runs.</td><td>Baseline, compute; slides 4–5</td></tr><tr><td><strong>Abdulaziz</strong></td><td>Projection: <code>hl_gauss.py</code>, HL-Gauss and two-hot targets with their tests (<code>python hl_gauss.py</code>). Owner of the two-hot ablation.</td><td>Ablation; slide on the ablation</td></tr><tr><td><strong>Almothana</strong></td><td>Value range: reward-code analysis and <code>measure_returns.py</code> (measured returns that set [−60, 660]). σ/ς = 0.25 variation runs.</td><td>Value range, design variation; slide on the variation</td></tr><tr><td><strong>Alqaseem</strong></td><td>Held-out protocol and <code>eval_heldout.py</code> (stage 2-1, greedy + ε = 0.05), <code>plot_report.py</code> (report figures, summary table).</td><td>Evaluation, results, claims vs. reality, discussion; report and slide assembly</td></tr></tbody></table>
 <h2>9. Limitations and conclusions</h2>
 <p><em>Owner: Alqaseem</em></p>
 <p><strong>Why C1 may fail here:</strong></p>
@@ -244,7 +192,9 @@ Only 3 seeds per configuration.
 </li><li>
 Evaluation games are deterministic single games.
 </li><li>
-The held-out evaluation uses only stage 2-1, and the baseline is missing from it until Marwan's checkpoints are added.
+The held-out evaluation uses only stage 2-1.
+</li><li>
+The two baseline sets differ (1.73 vs. 1.47), so 3 seeds give only a rough estimate of the gap.
 </li><li>
 No hyperparameter tuning for either method: both use the starter's settings.
 </li></ul>

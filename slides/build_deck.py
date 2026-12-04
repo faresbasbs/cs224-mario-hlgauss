@@ -17,6 +17,8 @@ BLOBS = {
     "d38e05e4b47a5f700e5c311f330aa6ea": "../results/fig_q_mean.png",
     "083e1c954676ef36c6f7edaf0ea6b51b": "../results/fig_stages_cleared.png",
     "386d43abc8ba5e959fb2569d7137e28d": "../results/figures/heldout.png",
+    "8b679267d67707d0e59757d8553aa3d9": "../results/figures/heldout.png",
+    "cb8b5410ea0a543e52104ce2d80d0122": "../results/figures/heldout.png",
     "cd7e7e3703e1b3d04abe13d74a458cff": "../results/figures/train_metrics.png",
     "514bbdb47ead0738e66e2c769a56341a": "../results/figures/targets_ablation.png",
     "068afea7e6bdbf2275f9b7636c93a219": "../results/figures/targets_sigma.png",

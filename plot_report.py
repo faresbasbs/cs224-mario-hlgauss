@@ -1,7 +1,7 @@
 """Learning curves, held-out results and a summary table for the report. Owner: Alqaseem.
 
     python plot_report.py                                   # reads results/training/ and results/heldout_eval.csv
-    python plot_report.py --runs results/training --heldout results/heldout_eval.csv --out results/figures
+    python plot_report.py --runs results/training --heldout results/heldout_eval.csv results/heldout_2-1.csv --out results/figures
 
 Reads every run folder runs/<name>_seed<N>/ (train_metrics.csv, eval.csv), groups the seeds of each <name>, and
 writes into --out:
@@ -27,12 +27,12 @@ import numpy as np
 import pandas as pd
 
 # Fixed color per method, so a method has the same color in every figure. Validated categorical order.
-COLORS = {"hl_gauss": "#2a78d6", "baseline": "#eb6834", "two_hot": "#1baf7a", "sigma025": "#eda100",
-          "two_hot_rep": "#1baf7a", "sigma025_rep": "#eda100"}   # same as plot_results.py
+COLORS = {"hl_gauss": "#2a78d6", "baseline": "#eb6834", "baseline_rep": "#eb6834", "two_hot": "#1baf7a",
+          "two_hot_rep": "#1baf7a", "sigma025": "#eda100", "sigma025_rep": "#eda100"}   # same as plot_results.py
 EXTRA = ["#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 LABELS = {"baseline": "Huber DDQN (baseline)", "hl_gauss": "HL-Gauss (method)", "two_hot": "Two-hot (ablation)",
           "sigma025": "HL-Gauss, σ/ς = 0.25", "two_hot_rep": "Two-hot (replication)",
-          "sigma025_rep": "HL-Gauss, σ/ς = 0.25 (replication)"}
+          "sigma025_rep": "HL-Gauss, σ/ς = 0.25 (replication)", "baseline_rep": "Huber DDQN (baseline, replication)"}
 ORDER = list(COLORS)
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 TRAIN_METRICS = [("loss", "Training loss*"), ("q_mean", "Mean Q (taken actions)"),
@@ -43,8 +43,10 @@ TRAIN_METRICS = [("loss", "Training loss*"), ("q_mean", "Mean Q (taken actions)"
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--runs", default="results/training", help="folder with <name>_seed<N>/ run folders")
-    p.add_argument("--skip", nargs="*", default=["two_hot_rep", "sigma025_rep"], help="runs left out (replications)")
-    p.add_argument("--heldout", default="results/heldout_eval.csv")
+    p.add_argument("--skip", nargs="*", default=["two_hot_rep", "sigma025_rep", "baseline_rep", "hl_gauss_q0"],
+                   help="runs left out (replications; the Q ≈ 0 variation has its own figure)")
+    p.add_argument("--heldout", nargs="+", default=["results/heldout_eval.csv", "results/heldout_2-1.csv"],
+                   help="eval_heldout.py output files (ours, and Marwan's baseline and two-hot)")
     p.add_argument("--out", default="results/figures")
     p.add_argument("--smooth", type=int, default=3, help="rolling window, in eval games, for the eval curves")
     p.add_argument("--last", type=int, default=5, help="final performance = mean of the last N eval games")
@@ -168,7 +170,7 @@ def plot_heldout(df: pd.DataFrame, out: Path, names: list):
     noisy = df[df["episode"] > 0]
     order = sorted(df["run"].unique(), key=lambda n: (ORDER.index(n) if n in ORDER else 99, n))
     level = df["level"].iloc[0]
-    fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), constrained_layout=True)
+    fig, axes = plt.subplots(1, 2, figsize=(14, 4.2), constrained_layout=True)
     rng = np.random.default_rng(0)
     for ax, (data, title) in zip(axes, [(greedy, "Greedy policy: furthest x (one game per seed)"),
                                          (noisy, "ε = 0.05: furthest x (all games, all seeds)")]):
@@ -183,7 +185,8 @@ def plot_heldout(df: pd.DataFrame, out: Path, names: list):
             ax.hlines(values.mean(), i - 0.28, i + 0.28, color=TEXT, linewidth=2, zorder=4)
             done = data.loc[data["run"] == name, "completed"].mean()
             ax.annotate(f"mean {values.mean():.0f}\ncleared {done:.0%}", (i + 0.32, values.mean()),
-                        va="center", fontsize=8, color=TEXT)
+                        va="center", fontsize=8, color=TEXT, zorder=2,
+                        bbox=dict(facecolor="white", edgecolor="none", alpha=0.6, pad=1))
         ax.set_xticks(range(len(order)), [LABELS.get(n, n).replace(" (", "\n(") for n in order], fontsize=8)
         ax.set_xlim(-0.5, len(order) - 0.2)
         style(ax, title, xlabel="")
@@ -224,7 +227,8 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     runs = {k: v for k, v in load_runs(Path(args.runs)).items() if k not in args.skip}
-    heldout = pd.read_csv(args.heldout) if Path(args.heldout).exists() else None
+    files = [f for f in args.heldout if Path(f).exists()]
+    heldout = pd.concat([pd.read_csv(f) for f in files], ignore_index=True) if files else None
     if heldout is not None:
         heldout["run"] = heldout["run"].astype(str)
     if not runs and heldout is None:
