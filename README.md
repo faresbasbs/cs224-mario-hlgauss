@@ -104,7 +104,7 @@ To evaluate a checkpoint:
 ```sh
 python verify.py runs/hl_gauss_seed0/final.pt                                       # one game from 1-1
 python evaluate.py "runs/*_seed*/final.pt" --out results/eval_final.csv            # every stage, every run
-python plot_results.py --eval results/eval_final.csv                               # figures in results/
+python plot_results.py --runs results/training --eval results/eval_final.csv      # figures in results/
 ```
 
 ## Submission interface (from the course)
