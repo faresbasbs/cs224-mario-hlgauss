@@ -55,6 +55,9 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `mario_env.py` | Environment and game evaluation (starter) |
 | `verify.py` | Plays one game and reports stages cleared and score (starter) |
 | `pretrained.pt` | Starter DDQN checkpoint (1M steps) |
+| `bench_throughput.py` | Training speed benchmark used for the step budget |
+| `results/training/<run>_seed<N>/final.pt` | Our trained models (baseline and ablation), 2M steps each |
+| `results/heldout_2-1.md` | Test of the trained models on the unseen level 2-1 |
 | `wheels/` | Course build of `nes-py` |
 | `docs/compute_budget.md` | Step budget, benchmark results, hardware and run plan |
 

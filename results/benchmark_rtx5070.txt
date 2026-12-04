@@ -1,0 +1,43 @@
+Training speed benchmark, Marwan's PC. Run Sun 29 Nov 2026 with bench_throughput.py (method: docs/compute_budget.md).
+GPU: RTX 5070 (12 GB). CPU: 16 threads. torch 2.14.1+cu130, Python 3.13.
+Commands: python bench_throughput.py                  (each agent alone)
+          python bench_throughput.py --parallel N     (N = 3, 4, 8, 9, 12)
+
+===== parallel 1
+device=cuda parallel=1 threads_per_run=16 timed_steps_per_run=10000
+  huber    runs=1   steps/s per run: mean 258 (min 258, max 258)
+  two_hot  runs=1   steps/s per run: mean 236 (min 236, max 236)
+Hours for 2,000,000 steps per run at this concurrency, slowest run, without evaluation games: 2.4
+===== parallel 3
+device=cuda parallel=3 threads_per_run=5 timed_steps_per_run=10000
+  huber    runs=2   steps/s per run: mean 214 (min 213, max 214)
+  two_hot  runs=1   steps/s per run: mean 206 (min 206, max 206)
+  total steps/s: 633
+Hours for 2,000,000 steps per run at this concurrency, slowest run, without evaluation games: 2.7
+===== parallel 4
+device=cuda parallel=4 threads_per_run=4 timed_steps_per_run=10000
+  huber    runs=2   steps/s per run: mean 186 (min 186, max 186)
+  two_hot  runs=2   steps/s per run: mean 182 (min 181, max 182)
+  total steps/s: 735
+Hours for 2,000,000 steps per run at this concurrency, slowest run, without evaluation games: 3.1
+===== parallel 8
+device=cuda parallel=8 threads_per_run=2 timed_steps_per_run=10000
+  huber    runs=4   steps/s per run: mean 101 (min 101, max 101)
+  two_hot  runs=4   steps/s per run: mean 101 (min 100, max 101)
+  total steps/s: 806
+Hours for 2,000,000 steps per run at this concurrency, slowest run, without evaluation games: 5.5
+===== parallel 9
+device=cuda parallel=9 threads_per_run=1 timed_steps_per_run=10000
+  huber    runs=5   steps/s per run: mean 91 (min 90, max 95)
+  two_hot  runs=4   steps/s per run: mean 90 (min 89, max 93)
+  total steps/s: 816
+Hours for 2,000,000 steps per run at this concurrency, slowest run, without evaluation games: 6.2
+===== parallel 12
+device=cuda parallel=12 threads_per_run=1 timed_steps_per_run=10000
+  huber    runs=6   steps/s per run: mean 71 (min 70, max 72)
+  two_hot  runs=6   steps/s per run: mean 70 (min 70, max 72)
+  total steps/s: 849
+Hours for 2,000,000 steps per run at this concurrency, slowest run, without evaluation games: 7.9
+
+Check on Fri 4 Dec 2026, on the merged code (python bench_throughput.py --steps 500): 260 / 236 steps/s alone,
+the same as above.
