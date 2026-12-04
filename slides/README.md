@@ -1,6 +1,6 @@
 # Slides
 
-**[HL-Gauss_on_Super_Mario.pdf](HL-Gauss_on_Super_Mario.pdf)**: the presentation, 14 slides. GitHub shows it in the browser.
+**[HL-Gauss_on_Super_Mario.pdf](HL-Gauss_on_Super_Mario.pdf)**: the presentation, 15 slides. GitHub shows it in the browser.
 
 | File | What it is |
 |---|---|
@@ -9,16 +9,22 @@
 | `deck.html` | The whole deck as one page: open it in a browser |
 | `source/` | The slide sources: `deck.json` (order and sections), `deck.css` (shared styles), `slides/<id>.html` |
 
-**Who presents what:**
-- Fares: slides 1–3 (paper, our implementation)
-- Marwan: 4–5 (baseline, compute)
-- Abdulaziz: 6 (ablation)
-- Almothana: 7 (variation)
-- Alqaseem: 8–13 (evaluation, results, claims, discussion)
-- Whoever closes: 14
+**Order** follows the handout: paper idea → mapping to Mario's challenges → baseline vs. our method → claims vs.
+results → tested variations → final results.
 
-Slides 6 and 7 were filled in by Fares as stand-ins; Abdulaziz and Almothana can replace them. Slide 11 still has a
-yellow **[placeholder]** for the baseline's held-out number.
+**Who presents what:**
+- Fares: slides 1–4 (paper, Mario's challenges, our implementation)
+- Marwan: 5–6 (baseline, compute)
+- Alqaseem: 7–11 (evaluation, results, claims, discussion)
+- Abdulaziz: 12 (ablation)
+- Almothana: 13 (variation)
+- Alqaseem: 14 (held-out results); whoever closes: 15
+
+Slides 12 and 13 were filled in by Fares as stand-ins; Abdulaziz and Almothana can replace them. Slide 14 still
+has a yellow **[placeholder]** for the baseline's held-out number.
+
+**Rebuilding.** After editing `source/` (or exporting it from the online copy), run `python slides/build_deck.py` to
+rebuild `deck.html` and `speaker_notes.md`, then re-export the PDF.
 
 **Editing.** Fares also has an editable online copy of this deck, which can export to PowerPoint or PDF with the
 deck's own fonts. Changes there must be exported again into this folder. To rebuild the PDF from `deck.html` on

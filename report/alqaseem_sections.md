@@ -21,11 +21,8 @@ deterministic, so a greedy agent plays the same game every time. We use three pr
 **No checkpoint selection.** Every number comes from `final.pt` at 2M steps or from the fixed evaluation schedule.
 Nothing was chosen by looking at held-out results.
 
-**Runs compared** (3 seeds each, 2M steps, identical settings apart from the value loss):
-- Huber DDQN baseline (Marwan)
-- HL-Gauss full method (Fares)
-- two-hot ablation (Marwan; replicated by Fares)
-- HL-Gauss with σ/ς = 0.25 (Almothana; replicated by Fares)
+**Runs compared:** 3 seeds × 2M steps each, identical settings apart from the value loss: the Huber baseline,
+HL-Gauss, the two-hot ablation and the σ/ς = 0.25 variation (both of the last two also replicated independently).
 
 ## 6. Results
 

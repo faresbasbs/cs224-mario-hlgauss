@@ -1,0 +1,12 @@
+<section id="challenges">
+<p class="eyebrow">WHY THIS PAPER FOR MARIO · FARES</p>
+<h2>The Mario challenge it targets: learning values from wild rewards</h2>
+<div class="grid2">
+<div class="card in" style="--i:0"><h3>Rewards on very different scales</h3><p class="txt">Most steps are worth −31 to +12, but a flag is +500. Under a squared or Huber loss the rare flags dominate. Cross-entropy is bounded per sample.</p></div>
+<div class="card in" style="--i:1"><h3>Moving targets</h3><p class="txt">Each new part of a stage changes the returns the agent bootstraps from. The paper claims classification copes better (C6).</p></div>
+<div class="card in" style="--i:2"><h3>Sample efficiency</h3><p class="txt">A fixed 2M-step budget. The paper says HL-Gauss learns faster than regression at equal frames (C1): the claim we test.</p></div>
+<div class="card in" style="--i:3"><h3>Not exploration or sparse reward</h3><p class="txt">The shaped x-progress reward is dense, and ε-greedy is unchanged. Only the output layer and the loss differ from the baseline.</p></div>
+</div>
+<div class="foot"><p>results/value_range.txt · report §2</p><p class="pg"></p></div>
+<aside>Fares. HL-Gauss is about how the value function is learned, so it targets value-learning problems, not exploration. Mario's unclipped reward is the clearest fit: returns run from about −49 to 577, and a single flag transition gives an error 50 times larger than a normal step. The claim we can test most directly within our budget is C1, faster learning than regression.</aside>
+</section>

@@ -1,6 +1,6 @@
 """Plot what one training target looks like as a distribution over the bins: two-hot vs HL-Gauss (σ/ς 0.25, 0.75).
 
-    python plot_targets.py            # writes results/figures/targets_ablation.png and targets_sigma.png
+    python plot_targets.py            # writes results/figures/targets_{ablation,sigma,all}.png
 
 Used for the ablation and variation slides. Same range and bins as every run: 101 bins on [-60, 660].
 """
@@ -55,3 +55,4 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     plot(["two_hot", 0.75], OUT / "targets_ablation.png")
     plot([0.25, 0.75], OUT / "targets_sigma.png")
+    plot(["two_hot", 0.25, 0.75], OUT / "targets_all.png")

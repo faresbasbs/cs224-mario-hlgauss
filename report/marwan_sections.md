@@ -19,20 +19,10 @@ Huber loss.
 - Same budget (2M environment steps), same seeds (0, 1, 2), same logs (`train_metrics.csv` every 10k steps,
   `eval.csv` every 50k steps).
 
-**Results** (`results/baseline.md`, `results/training/baseline_seed*`).
-
-| Seed | `verify.py` on final model: stages | Score | Average stages, last 10 evaluation games | Evaluation games reaching 1-3 |
-|---|---|---|---|---|
-| 0 | 1 | 22,400 | 1.7 | 15 of 40 |
-| 1 | 2 | 39,450 | 1.7 | 18 of 40 |
-| 2 | 2 | 36,600 | 1.8 | 20 of 40 |
-
-- On average the baseline clears **1.73 stages** over the last 10 evaluation games and 1.32 over all 40. No seed
-  cleared 1-3.
-- Single games vary a lot: seed 0's final model clears only 1 stage, but its last-10 average matches seed 1's. We
-  therefore compare methods on averages, not on single final games.
-- Its mean Q rises from 0 to about 115 and stays there (`results/fig_q_mean.png`). The Huber loss falls from about 3.2
-  at 100k steps to about 1.4 (`results/figures/train_metrics.png`).
+**Results** (`results/baseline.md`). The baseline clears **1.73 stages** on average over the last 10 evaluation
+games (seeds: 1.7, 1.7, 1.8) and 1.32 over all 40; in `verify.py`, the final models of seeds 1 and 2 clear 2
+stages. Single games vary a lot, so we compare methods on averages, not single final games. Its mean Q rises from
+0 to about 115 and stays there.
 
 ## 5. Compute and reproducibility
 

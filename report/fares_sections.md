@@ -56,6 +56,24 @@ network size.
 - The text (§5.2.1) and the Figure 15 caption disagree about when HL-Gauss beats MSE, for stochastic vs.
   deterministic dynamics. This matters for Mario, which is deterministic.
 
+## 2. Why this paper for Mario
+
+HL-Gauss changes *how the value function is learned*, so it targets Mario's value-learning problems rather than
+exploration:
+- **Reward scale and rare large rewards.** Mario's training reward is not clipped. Most steps are worth between
+  −31 and +12, but clearing a stage is worth +500. Discounted returns run from about −49 to 577. Under a squared
+  or Huber loss, the rare flag transitions produce errors 50× larger than everything else and dominate the
+  gradients. Cross-entropy over bins is bounded per sample, whatever the size of the target, which is exactly
+  the scale-invariance the paper argues for.
+- **Non-stationary targets.** Every time the agent reaches a new part of a stage, the returns it bootstraps
+  from change. The paper claims classification is more robust to such moving targets (C6).
+- **Sample efficiency.** We have a fixed 2M-step budget. The paper reports that HL-Gauss learns faster than
+  regression on Atari at the same number of frames (C1), which is the claim we can test most directly.
+
+It does **not** target sparse rewards or exploration: the shaped x-progress reward is dense, and the ε-greedy
+exploration is unchanged. It is also a cheap change to the course's Double DQN: only the output layer and the
+loss differ, so a baseline comparison isolates the paper's contribution.
+
 ## 3. Implementation (core method)
 
 **What changes relative to the baseline.** Only the value representation and the loss. The baseline is the
@@ -114,25 +132,10 @@ the same as the baseline's.
 **Training reward.** We use the course's shaped training reward for every method: x-progress, time penalty, −25 on
 death, +500 per stage, and the stall kill after 15 steps without progress. All evaluation uses the unshaped game.
 
-**Observation: optimistic initial values** (`results/fig_q_mean.png`).
-- An untrained network predicts an almost uniform distribution, so its Q-value is the middle of the range: about
-  300. We measured 253.
-- The baseline starts at 0, while real values are mostly between −25 and 150. So early HL-Gauss targets are far
-  too optimistic.
-- In the runs, the mean Q falls to about 82 by 60k steps, then settles at about 110 from about 300k steps on,
-  identically for every seed. After that it matches the baseline's value scale. The optimism therefore costs
-  only the first few percent of training.
-
-**Cost.** One update takes 10.1 ms vs. 8.7 ms for the baseline (batch 32, CPU), about 17% more. On the GPU, 3 seeds of 2M steps
-in parallel took 2.6 h (RTX 5070) to 5.3 h (RTX 4070 SUPER).
-
-**Diagnostics** logged every 10k steps: cross-entropy loss, mean predicted Q, mean target y, entropy of the predicted
-distribution, and the fraction of clipped targets (`results/figures/train_metrics.png`).
-
-**Code and reproducibility.**
-- `python hlgauss_ddqn.py` runs 4 sanity checks: shapes, expected Q, a learning step, and a checkpoint round trip.
-- `python train_hlgauss.py --seed N` reproduces a run; flags cover the ablation and the variations.
-- Our runs: commit `2bbbb7c`, RTX 4070 SUPER under WSL2.
+**Cost and checks.** One update costs about 17% more than the baseline's on the CPU (10.1 vs. 8.7 ms) and almost
+nothing extra on the GPU. Every 10k steps we log the cross-entropy, mean predicted Q, mean target, the predicted
+entropy and the fraction of clipped targets. `python hlgauss_ddqn.py` runs sanity checks (shapes, expected Q, a
+learning step, a checkpoint round trip, `init_q`); `python train_hlgauss.py --seed N` reproduces a run.
 
 ---
 
