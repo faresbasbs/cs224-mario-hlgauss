@@ -23,6 +23,8 @@ add capacity, which shortens the wait and makes reruns cheaper.
 
 ## Benchmark (RTX 5070)
 
+- **How:** `python bench_throughput.py` (each agent alone) and `python bench_throughput.py --parallel N`. Full
+  output: [results/benchmark_rtx5070.txt](../results/benchmark_rtx5070.txt).
 - **What was timed:** the training loop of `train_hlgauss.py`, learning phase only.
 - **ε was pinned at 0.05**, so almost every step also ran a forward pass to pick the action, as it does late in
   training. That makes the numbers conservative.

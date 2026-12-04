@@ -8,7 +8,7 @@ Checked against the project handout ("Super Mario RL Project") and the v1.1 anno
 |---|---|---|
 | **Report** | Max 8 pages, one per group, with the 9 required sections | `report/REPORT.pdf`: 8 pages, sections 1–9 in the handout's order. Rebuild with `python report/build_report.py`, then re-export the PDF (see the top of that script). |
 | **Code link** | A link to the code repo, with a README that reproduces the results | The link is at the top of the report. **The repo is private**: make it public or give the TAs access before submitting. |
-| **Presentation** | Suggested order: paper idea → Mario's challenges → baseline vs. method → claims vs. results → variations → final results | `slides/HL-Gauss_on_Super_Mario.pdf`, 15 slides in that order. Presenters are listed in `slides/README.md`. |
+| **Presentation** | Suggested order: paper idea → Mario's challenges → baseline vs. method → claims vs. results → variations → final results | `slides/HL-Gauss_on_Super_Mario.pdf`, 16 slides in that order. Presenters are listed in `slides/README.md`. |
 | **TA interview** | About 20 min per group, before the presentation; each student explains the part they developed, using a fixed question template | Everyone: re-read your own code and your report section (see below). |
 
 The handout does not ask for a trained checkpoint. Upload one only if the course page asks for it.
@@ -52,8 +52,7 @@ two-hot, why cross-entropy is scale-invariant, and the claims C1, C2 and C4.
 
 ## Still open
 
-- [ ] The baseline's held-out 2-1 numbers (slide 14 and §4.3). The baseline replication is running; Marwan's
-  checkpoints work too.
-- [ ] The Q ≈ 0 variation results (§7, slides).
+- [x] The baseline's held-out 2-1 numbers (slide 15, §6, §7.2), from Marwan's checkpoints (#19) and our replication (`baseline_rep`).
+- [x] The Q ≈ 0 variation results (§7.2, slide 14).
 - [ ] Repo access for the TAs.
 - [ ] Optional: owners replace the stand-in sections and slides with their own.

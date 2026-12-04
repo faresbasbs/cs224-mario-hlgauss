@@ -30,7 +30,7 @@ ORDER = [
                               ("alqaseem", "Results")]),
     ("Ablation", [("abdulaziz", "Ablation")]),
     ("Claims vs. reality", [("alqaseem", "Claims vs. reality")]),
-    ("Design variations", [("almothana", "Variation")]),
+    ("Design variations", [("almothana", "Variation"), ("fares", "Variation: start Q")]),
     ("Contribution statement", [("contributions", "Contribution statement")]),
     ("Limitations and conclusions", [("alqaseem", "Discussion and conclusion")]),
 ]
@@ -38,6 +38,8 @@ FIGURES = {
     "Ablation": [("results/figures/targets_all.png", "The training target for y = 103 over the bins: two-hot, "
                   "HL-Gauss with σ/ς = 0.25 and with 0.75 (`plot_targets.py`). At 0.25 the Gaussian is narrower "
                   "than a bin, so the target is almost two-hot.")],
+    "Variation: start Q": [("results/fig_q0.png", "Left: mean predicted Q over the first 500k steps. Right: stages "
+                            "cleared per evaluation game. Mean over 3 seeds, band = min to max.")],
     "Results": [("results/fig_stages_cleared.png", "Stages cleared per evaluation game (one game from 1-1 with 3 "
                  "lives every 50k steps), mean over 3 seeds with the min-max range."),
                 ("results/figures/heldout.png", "Furthest x on the held-out stage 2-1, per checkpoint.")],
@@ -176,7 +178,7 @@ ul, ol { margin: 4px 0 8px; padding-left: 22px; } li { margin: 2px 0; } p { marg
 @page { size: A4; margin: 15mm 16mm; }
 @media print { body { margin: 0; padding: 0; max-width: none; font-size: 9.5pt; line-height: 1.35; }
   h2 { break-after: avoid; font-size: 12.5pt; margin-top: 14px; } h3 { break-after: avoid; font-size: 10.5pt; margin: 10px 0 4px; }
-  figure, table { break-inside: avoid; } figure img { max-height: 250px; } table { font-size: 8.5pt; } }
+  figure, table { break-inside: avoid; } figure img { max-height: 215px; } table { font-size: 8.5pt; } }
 """
 
 
