@@ -1,0 +1,12 @@
+<section id="protocol">
+<p class="eyebrow">EVALUATION · ALQASEEM</p>
+<h2>Three ways we measure an agent</h2>
+<div class="grid3">
+<div class="card in" style="--i:0"><p class="step">LEARNING CURVES</p><h3>From 1-1, every 50k steps</h3><p class="txt">One game with 3 lives, the same game verify.py plays: 40 games per run. We report stages cleared.</p></div>
+<div class="card in" style="--i:1"><p class="step">HELD-OUT</p><h3>Stage 2-1, never seen</h3><p class="txt">No run got past 1-3 in training. 1 greedy + 10 games at ε = 0.05 per checkpoint, 3 lives.</p></div>
+<div class="card in" style="--i:2"><p class="step">EVERY STAGE</p><h3>All 32 stages</h3><p class="txt">One greedy game starting at each stage, until the first death: completion and x-distance.</p></div>
+</div>
+<p>Unshaped game, greedy policy, final checkpoint at 2M steps. <b style="color:#1B2333;">No checkpoint was picked by looking at held-out results.</b></p>
+<div class="foot"><p>eval_heldout.py · evaluate.py</p><p class="pg"></p></div>
+<aside>Alqaseem. The emulator is deterministic, so a greedy agent replays the same game; that is why the held-out protocol adds 10 games with 5% random actions. We also checked each run's evaluation log to confirm world 2 was never reached in training.</aside>
+</section>

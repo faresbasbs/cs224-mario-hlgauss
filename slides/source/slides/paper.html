@@ -1,0 +1,16 @@
+<section id="paper">
+<p class="eyebrow">THE PAPER · FARES</p>
+<h2>Learn Q-values by classification, not regression</h2>
+<div class="grid4">
+<div class="card in" style="--i:0"><p class="step">1 · BINS</p><h3>Split the value range</h3><p class="txt">[v_min, v_max] into m equal bins</p></div>
+<div class="card in" style="--i:1"><p class="step">2 · PREDICT</p><h3>A distribution per action</h3><p class="txt">softmax over bins; Q = its expected value</p></div>
+<div class="card in" style="--i:2"><p class="step">3 · TARGET</p><h3>Gaussian on the TD target</h3><p class="txt">N(y, σ²), mass per bin; σ = 0.75 × bin width</p></div>
+<div class="card in" style="--i:3"><p class="step">4 · LOSS</p><h3>Cross-entropy</h3><p class="txt">instead of the Huber or squared error</p></div>
+</div>
+<div style="display:flex; flex-direction:column; gap:12px;">
+<p><b style="color:#1B2333;">Why:</b> regression targets are noisy, keep moving and scale with the reward. Cross-entropy is bounded, and the Gaussian spreads the target over neighbouring bins, which hold similar values.</p>
+<p><b style="color:#1B2333;">Claims we test:</b> C1 beats regression · C2 beats two-hot (no smoothing) · C4 works for a wide range of σ</p>
+</div>
+<div class="foot"><p>Farebrother et al., “Stop Regressing”, ICML 2024</p><p class="pg"></p></div>
+<aside>Fares. Walk left to right. The only new parts are steps 3 and 4: the network still picks actions by Q, and Q is just the expected value of the predicted distribution. Two-hot is the same idea but puts the target on only the two neighbouring bins, without smoothing; that is our ablation.</aside>
+</section>

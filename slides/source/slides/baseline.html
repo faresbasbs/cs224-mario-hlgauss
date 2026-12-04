@@ -1,0 +1,21 @@
+<section id="baseline">
+<p class="eyebrow">BASELINE · MARWAN</p>
+<h2>A matched baseline: same loop, only the loss differs</h2>
+<div class="split">
+<div class="left">
+<ul class="pts">
+<li>The course’s Double DQN with the <b>Huber loss</b>, unchanged</li>
+<li><b>train_baseline.py</b> imports every setting from train_hlgauss.py, so the two can’t drift apart</li>
+<li>From random weights, ε from 1.0. Not the starter’s pretrained.pt, which would be a 1M-step head start</li>
+<li>Same 2M steps, seeds 0, 1, 2 and logs</li>
+</ul>
+</div>
+<div class="right" style="align-items:flex-start;">
+<p class="big big-orange">1.73</p>
+<p class="big-label">stages cleared per game, last 10 evaluation games (seeds 1.7, 1.7, 1.8)</p>
+<p class="small">verify.py on the final models: 1, 2, 2 stages</p>
+</div>
+</div>
+<div class="foot"><p>results/baseline.md</p><p class="pg"></p></div>
+<aside>Marwan. Stress the fairness: one shared settings block. Single games are noisy (seed 0's final model clears only 1 stage, but its last-10 average matches seed 1's), so we compare averages, not single games.</aside>
+</section>
