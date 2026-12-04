@@ -39,7 +39,9 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | Core method (`hlgauss_ddqn.py`) | Done; sanity checks pass, GPU smoke test passed (222 steps/s on an RTX 4070 SUPER) |
 | Projection (`hl_gauss.py`) | Done (Abdulaziz): HL-Gauss + two-hot, synthetic tests in `python hl_gauss.py` |
 | Value range `[v_min, v_max]` | **`[-60, 660]`**, confirmed by measured returns (CONTRACT.md §4, `results/value_range.txt`) |
+| Baseline (Huber DDQN, 3 seeds) | Done: 2M steps per seed, results in [results/baseline.md](results/baseline.md) |
 | Step budget | **2M steps per run** (CONTRACT.md §3; benchmark in [docs/compute_budget.md](docs/compute_budget.md)) |
+| Ablation (two-hot, 3 seeds) | Done: 2M steps per seed, results in [results/ablation_two_hot.md](results/ablation_two_hot.md) |
 
 ## Files
 
@@ -52,12 +54,14 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `evaluate.py` | Per-stage evaluation of checkpoints on all 32 stages: completion and x-distance, seen (world 1) vs held-out (worlds 2-8) |
 | `plot_results.py` | Report figures in `results/`: learning curves (mean and min..max over seeds) and evaluation bars |
 | `ddqn.py` | Starter Double DQN: our regression **baseline** (unchanged) |
-| `train.py` | Starter trainer for the baseline |
+| `train_baseline.py` | Trains the baseline (one seed), with the same loop and logs as `train_hlgauss.py` |
+| `train.py` | Starter trainer (not used for our results) |
 | `agent.py` | Checkpoint loading/saving and policy interface; loads both baseline and HL-Gauss checkpoints |
 | `mario_env.py` | Environment and game evaluation (starter) |
 | `verify.py` | Plays one game and reports stages cleared and score (starter) |
 | `pretrained.pt` | Starter DDQN checkpoint (1M steps) |
 | `wheels/` | Course build of `nes-py` |
+| `results/` | Result CSVs and summaries; the baseline is in `results/baseline.md` |
 | `docs/compute_budget.md` | Step budget, benchmark results, hardware and run plan |
 
 ## Setup
@@ -83,6 +87,9 @@ python verify.py pretrained.pt
 ## Running
 
 ```sh
+# Baseline (one seed); --name matches the run name used by plot_results.py
+python train_baseline.py --seed 0 --name baseline
+
 # Full method (one seed)
 python train_hlgauss.py --seed 0
 
