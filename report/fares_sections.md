@@ -1,4 +1,4 @@
-# Report sections by Fares: §1 Paper summary, §3 Implementation
+# Report sections by Fares: §1 Paper summary, §2 Why this paper for Mario, §3 Implementation, §7.2 Variation
 
 Figures are in `results/`. The appendix has the numbers the other sections need (results, claims vs. reality).
 
@@ -18,7 +18,7 @@ into m equal bins, and for each action the network outputs m logits, so it predi
 The Q-value is just the expected value under those probabilities. The scalar target y is then turned into a target
 distribution over the same bins, and the network is trained with cross-entropy between the two.
 
-How you turn y into a distribution is the interesting part, and the paper compares three options. Two-hot puts all
+The paper compares three ways to turn y into a distribution. Two-hot puts all
 the probability on the two bins on either side of y, split so the expected value is exactly y. HL-Gauss, which is
 the one they recommend, places a Gaussian N(y, σ²) on y and gives each bin the probability that falls inside it.
 This spreads the target over a few neighbouring bins, and since neighbouring bins hold similar values, the loss now
@@ -35,7 +35,7 @@ With bin width ς = (v_max − v_min)/m, edges z_i = v_min + iς, centres c_i = 
 Here Φ is the standard normal CDF, and the denominator rescales the target so it only counts the part of the Gaussian
 that lies inside the range.
 
-These are the claims from the paper that we test:
+These are the claims from the paper that we test (numbered as in our proposal):
 
 | | Claim |
 |---|---|
@@ -47,7 +47,7 @@ The paper also claims that classification is more robust to noisy targets (C5) a
 that the gains grow with network size.
 
 A few things about the paper are worth keeping in mind. The method only works if the returns stay inside a known
-range, and it adds three hyperparameters (v_min, v_max and σ, or m). The paper doesn't say what to do when a target
+range, and it adds new hyperparameters: the range [v_min, v_max], the number of bins m and the width σ. The paper doesn't say what to do when a target
 falls outside the range, and the reference code doesn't clip, so it returns NaN when y is far outside. The
 explanation of *why* classification helps is mostly empirical, and the authors themselves say cross-entropy doesn't
 fully solve the problems it is aimed at (§7). Finally, the text in §5.2.1 and the caption of Figure 15 contradict
@@ -71,13 +71,13 @@ sample efficiency matters. The paper reports that HL-Gauss learns faster than re
 number of frames (C1), and that is the claim we can test most directly.
 
 What it does **not** try to fix is exploration or sparse rewards. The shaped x-progress reward is already dense,
-and we kept the same ε-greedy exploration. We also liked that it's a small change to the course's Double DQN: only
-the output layer and the loss are different, so comparing against the baseline tells us what the paper's idea adds
-and nothing else.
+and we kept the same ε-greedy exploration. It is also a small change to the course's Double DQN, which makes the
+comparison clean (§3).
 
 ## 3. Implementation (core method)
 
-Our method only changes how the value is represented and what loss is used. The baseline is the course's Double DQN
+Our method only changes how the value is represented and what loss is used, so comparing against the baseline
+shows what the paper's idea adds and nothing else. The baseline is the course's Double DQN
 with the Huber loss (`ddqn.py`), and ours is `hlgauss_ddqn.py`, which uses the projection that Abdulaziz wrote in
 `hl_gauss.py`.
 
@@ -121,7 +121,7 @@ All hyperparameters are the same as the baseline's, so the loss is the only diff
 Every method trains on the course's shaped reward (x-progress, a time penalty, −25 for dying, +500 per stage, and
 the episode ends after 15 steps without progress), and all evaluation uses the normal, unshaped game.
 
-The method is cheap to run. An update takes about 17% longer than the baseline's on the CPU (10.1 vs. 8.7 ms) and
+An update takes about 17% longer than the baseline's on the CPU (10.1 vs. 8.7 ms) and
 about the same on the GPU. Every 10k steps we log the cross-entropy, the mean predicted Q, the mean target, the
 entropy of the prediction and the fraction of clipped targets. Running `python hlgauss_ddqn.py` does the sanity
 checks (shapes, expected Q, a learning step, saving and loading a checkpoint, `init_q`), and
@@ -131,7 +131,7 @@ checks (shapes, expected Q, a learning step, saving and loading a checkpoint, `i
 
 We changed the starting Q because we noticed it started at 253. An untrained categorical network gives roughly the
 same probability to every bin, so its expected Q lands in the middle of the range, which is 253 for us. The
-baseline starts at 0, and real returns are mostly between −25 and 150. So early on, HL-Gauss is bootstrapping from
+baseline starts near 0, and real returns are mostly between −25 and 150. So early on, HL-Gauss is bootstrapping from
 targets that are far too optimistic, and it takes about 300k steps for its Q to come down to the baseline's level
 (`results/fig_q0.png`). We suspected this was holding HL-Gauss back early in training, and it was one of our guesses
 for why the baseline wins.
@@ -148,6 +148,8 @@ agent any better:
 | HL-Gauss (Q starts ≈ 253) | 1.30 (1.3, 1.2, 1.4) | 1.05 | 18 | 903 / 1024 |
 | HL-Gauss, Q starts ≈ 0 | 1.17 (1.3, 1.1, 1.1) | 1.00 | 10 | 910 / 875 |
 | Huber baseline | 1.73 (1.7, 1.7, 1.8) | 1.32 | 53 | 314 / 866 |
+
+Greedy is a single game per seed and swings a lot (one baseline seed stands still at x = 40), so compare the ε column.
 
 Over the first 10 evaluations (500k steps) it's slightly ahead (0.70 vs. 0.63 stages), and later it's slightly
 behind, but both gaps are within the spread between seeds. **So the optimistic start isn't why the baseline wins**,
@@ -174,8 +176,8 @@ Figure: `results/fig_stages_cleared.png`.
 **Held-out stage 2-1** (`eval_heldout.py`; no training run ever got to world 2; 1 greedy game + 10 games at
 ε = 0.05 per checkpoint). Figure: `results/figures/heldout.png`. No agent clears 2-1. Furthest x:
 - HL-Gauss: 903 greedy, 1024 with ε
-- two-hot: 689 greedy, 912 with ε
-- σ/ς = 0.25: 939 greedy, 915 with ε
+- two-hot: 761 greedy, 790 with ε (Marwan's runs); 689 / 912 in our replication
+- σ/ς = 0.25 (replication): 939 greedy, 915 with ε
 - baseline: 314 greedy, 866 with ε (Marwan's runs); 705 / 983 in our replication
 
 **Every stage** (`evaluate.py`, one game per stage, ending at the first death). Every HL-Gauss seed clears 1-1 and
