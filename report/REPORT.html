@@ -194,26 +194,22 @@ Two-hot is also worse than the Huber baseline (1.73), which matches the paper's 
 <h2>7. Design variations</h2>
 <h3>7.1 Variation: a narrower Gaussian, σ/ς = 0.25 instead of 0.75</h3>
 <p><em>Owner: Almothana</em></p>
-<p><strong>First, the value range</strong> (a change to adapt the method to Mario). HL-Gauss needs a fixed range for its bins, and the paper's [-10, 10] assumes clipped Atari rewards. We changed it to <strong>[-60, 660]</strong> because we measured Mario's discounted returns (γ = 0.9, <code>measure_returns.py</code>, 100k steps each): −49 to 115 under random play and −47 to 577 under <code>pretrained.pt</code> with 5% random actions (<code>results/value_range.txt</code>). At most 0.007% of training targets fell outside it in any run. Training starts at 1-1; no run got past 1-3, so 2-1 is a true held-out stage.</p>
-<p><strong>Why σ.</strong> σ is the one new hyperparameter HL-Gauss adds besides the range. The paper claims that a wide range of σ/ς works and always beats two-hot (§5.1.2, Fig. 13; claim C4). We test the narrow end, σ/ς = 0.25, against the paper's default 0.75. Everything else is unchanged (<code>--sigma-ratio 0.25</code>).</p>
-<p><strong>What it changes</strong> (<code>plot_targets.py</code>). For a target y = 103:</p>
+<h3>Mario Setting</h3>
+<p>HL-Gauss needs a fixed range <code>[v_min, v_max]</code> so we can assign bins. The paper used atari's fixed ranges as <code>[-10, 10]</code> Since mario is not fixed we needed to measure by running a random action model and a pretrained one on over 100K steps to find out the ranges of bins we'd put. re</p>
+<table><thead><tr><th>How Mario plays</th><th>Min</th><th>Max</th></tr></thead><tbody><tr><td>Random action model</td><td>−49.2</td><td>115.3</td></tr><tr><td><code>pretrained.pt</code> with $\epsilon= 0.05$</td><td>−47.3</td><td>576.8</td></tr></tbody></table>
+<p>We chose <code>[-60, 660]</code> with 101 bins (7.1 each). Then during the training we found at most 0.007% of returns fell outside the range.</p>
+<h3>Training and Hyperparameter</h3>
+<p>All training start in the first world stage 1-1 and it goes on. it never got past 1-3.</p>
+<p>σ is the one new hyperparameter HL-Gauss adds besides the range. The paper claims that a wide range of σ/ς works and always beats two-hot. We test the narrow end, σ/ς = 0.25, against the paper's default 0.75. Everything else is unchanged.</p>
 <ul><li>
-σ/ς = 0.75 spreads the mass over 4 bins (peak 0.45);
+σ/ς = 0.75 spreads the mass over 4 bins.
 </li><li>
-σ/ς = 0.25 puts it on 2 bins (0.70 and 0.30), almost exactly like two-hot.
+σ/ς = 0.25 puts it on 2 bins , very similar to two-hot.
+<p>3 seeds × 2M steps from scratch. Run by Almothana on an RTX 5070 under WSL2 (286 min), and again independently by Fares on an RTX 4070 SUPER.</p>
 </li></ul>
-<p>So at this width the Gaussian is narrower than a bin, and σ/ς = 0.25 behaves almost like the ablation (Figure in §5). The predicted entropy agrees: about 1.3 nats for 0.75, 0.65 for 0.25 and 0.85 for two-hot.</p>
-<p><strong>Runs.</strong> 3 seeds × 2M steps from scratch. Run by Almothana on an RTX 5070 under WSL2 (286 min), and again independently by Fares on an RTX 4070 SUPER.</p>
-<p><strong>Results</strong> (in-training evaluation, one game from 1-1 with 3 lives every 50k steps):</p>
-<table><thead><tr><th>Run</th><th>Last 10 games, stages cleared (per seed)</th><th>All 40 games</th><th>Games reaching 1-3 (of 120)</th></tr></thead><tbody><tr><td>σ/ς = 0.75 (full method)</td><td><strong>1.30</strong> (1.3, 1.2, 1.4)</td><td>1.05</td><td>18</td></tr><tr><td>σ/ς = 0.25 (Almothana)</td><td>0.97 (1.0, 0.9, 1.0)</td><td>0.88</td><td>3</td></tr><tr><td>σ/ς = 0.25 (replication, Fares)</td><td>1.00 (1.1, 0.9, 1.0)</td><td>0.84</td><td>2</td></tr><tr><td>Two-hot ablation, for reference</td><td>0.87–0.90</td><td>0.80–0.85</td><td>0</td></tr></tbody></table>
-<ul><li>
-The narrower Gaussian loses most of HL-Gauss's advantage over two-hot: 0.97–1.00 vs. 1.30, and only 0.1 above two-hot.
-</li><li>
-The two independent sets agree to within 0.03 stages.
-</li><li>
-On the held-out stage 2-1 it reaches x ≈ 939 greedy and 915 with ε = 0.05, about the same as HL-Gauss.
-</li></ul>
-<p><strong>Conclusion.</strong> The ordering is σ/ς 0.75 &gt; 0.25 &gt; two-hot in both sets of runs, so more smoothing helps, but the claim that a <em>wide</em> range of σ/ς works only partly holds: at 0.25 the Gaussian is so narrow that it is nearly two-hot. σ should be chosen relative to the bin width, and on Mario's wide range the default 0.75 is the safe choice.</p>
+<h3>Results</h3>
+<table><thead><tr><th>Run</th><th>Last 10 games</th><th>All 40 games</th><th>Games reaching 1-3 (of 120)</th></tr></thead><tbody><tr><td>σ/ς = 0.75</td><td>1.30</td><td>1.05</td><td>18</td></tr><tr><td>σ/ς = 0.25 (Almothana)</td><td>0.97</td><td>0.88</td><td>3</td></tr><tr><td>σ/ς = 0.25 (Fares)</td><td>1.00</td><td>0.84</td><td>2</td></tr><tr><td>Two-hot ablation, for reference</td><td>0.87–0.90</td><td>0.80–0.85</td><td>0</td></tr></tbody></table>
+<p>The narrower gaussian lost about 0.3 against the wider one but it's still above two-hot by 0.1</p>
 <h3>7.2 Variation: start Q near 0 instead of 253</h3>
 <p><em>Owner: Fares</em></p>
 <p><strong>We changed the initial Q because we observed it starting at 253.</strong> An untrained categorical network predicts an almost uniform distribution over the bins, so its expected Q is the middle of the range: 253 in our runs, while the baseline starts at 0 and real returns are mostly between −25 and 150. Early targets are therefore far too optimistic, and the HL-Gauss Q-value takes about 300k steps to fall to the baseline's level (<code>results/fig_q0.png</code>). We suspected this cost HL-Gauss its early learning, and listed it as one reason the baseline wins.</p>
