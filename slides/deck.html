@@ -217,7 +217,8 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 <p>Stages cleared per game, last 10 evaluation games, 3 seeds. A second, independent set of two-hot runs gave 0.90.</p>
 </div>
 <div class="right">
-<p class="todo">[Abdulaziz: add the two-hot vs HL-Gauss target picture from hl_gauss.py and your talking points]</p>
+<img src="../results/figures/targets_ablation.png" alt="Target distribution for y = 103: two-hot puts mass on 2 bins, HL-Gauss with sigma/width 0.75 spreads it over 4 bins." style="width:100%; height:400px; object-fit:contain; background:#FFFFFF; border-radius:12px;">
+<p>One target, y = 103: two-hot puts it on 2 bins, HL-Gauss spreads it over 4. Two-hot never reached 1-3 in 240 evaluation games; HL-Gauss did 18 times.</p>
 </div>
 </div>
 <div class="foot"><p>results/ablation_two_hot.md</p><p class="pg"></p></div>
@@ -235,7 +236,8 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 <p>Stages cleared per game, last 10 evaluation games, 3 seeds. A second, independent set gave 1.00. Narrower smoothing is barely better than none.</p>
 </div>
 <div class="right">
-<p class="todo">[Almothana: add why σ, and the Mario settings: value range measurement, levels]</p>
+<img src="../results/figures/targets_sigma.png" alt="Target distribution for y = 103: sigma/width 0.25 puts mass on 2 bins like two-hot, 0.75 spreads it over 4 bins." style="width:100%; height:400px; object-fit:contain; background:#FFFFFF; border-radius:12px;">
+<p>At σ/ς = 0.25 the Gaussian is narrower than a bin, so the target is almost two-hot. Range [-60, 660] from measured returns (−49 to 577); trained from 1-1, 2-1 held out.</p>
 </div>
 </div>
 <div class="foot"><p>results/variation_sigma025.md</p><p class="pg"></p></div>

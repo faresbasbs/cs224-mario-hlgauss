@@ -17,7 +17,8 @@
 - Alqaseem: 8–13 (evaluation, results, claims, discussion)
 - Whoever closes: 14
 
-Slides 6, 7 and 11 still have a yellow **[placeholder]** for their owner to fill in.
+Slides 6 and 7 were filled in by Fares as stand-ins; Abdulaziz and Almothana can replace them. Slide 11 still has a
+yellow **[placeholder]** for the baseline's held-out number.
 
 **Editing.** Fares also has an editable online copy of this deck, which can export to PowerPoint or PDF with the
 deck's own fonts. Changes there must be exported again into this folder. To rebuild the PDF from `deck.html` on

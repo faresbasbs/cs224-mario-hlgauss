@@ -45,6 +45,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | Ablation (two-hot, 3 seeds) | Done (Marwan): 2M steps per seed, results in [results/ablation_two_hot.md](results/ablation_two_hot.md) |
 | Variation σ/ς = 0.25 (3 seeds) | Done (Almothana): 2M steps per seed, results in [results/variation_sigma025.md](results/variation_sigma025.md) |
 | Comparison and figures | Done: `results/fig_*.png`, per-stage evaluation `results/eval_final.csv`, table in `report/fares_sections.md`. Independent replications: `two_hot_rep`, `sigma025_rep` |
+| Report and slides | Assembled: [report/REPORT.pdf](report/REPORT.pdf) (built from each owner's `report/<name>_sections.md` by `python report/build_report.py`) and [slides/](slides/) |
 
 ## Files
 
@@ -57,6 +58,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `evaluate.py` | Per-stage evaluation of checkpoints on all 32 stages: completion and x-distance, seen (world 1) vs held-out (worlds 2-8) |
 | `eval_heldout.py` | Held-out evaluation (Alqaseem): one held-out stage (default 2-1) with 3 lives like `verify.py`, 1 greedy + 10 ε = 0.05 games per checkpoint |
 | `plot_report.py` | Report figures (Alqaseem) in `results/figures/`: training curves, 6-panel diagnostics, held-out plot, `summary.csv` |
+| `plot_targets.py` | Figures of one training target over the bins: two-hot vs. HL-Gauss σ/ς 0.25 and 0.75 (`results/figures/targets_*.png`) |
 | `plot_results.py` | Report figures in `results/`: learning curves (mean and min..max over seeds) and evaluation bars |
 | `ddqn.py` | Starter Double DQN: our regression **baseline** (unchanged) |
 | `train_baseline.py` | Trains the baseline (one seed), with the same loop and logs as `train_hlgauss.py` |
