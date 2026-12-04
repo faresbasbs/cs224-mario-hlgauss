@@ -109,7 +109,8 @@ completes another stage. Mean x-distance is 1360 ± 101 on world 1 and 447 ± 19
 |---|---|---|---|
 | Huber DDQN (baseline, Marwan) | 1.32 | 1.73 (1.7, 1.7, 1.8) | 53 |
 | **HL-Gauss (ours)** | 1.05 | 1.30 (1.3, 1.2, 1.4) | 18 |
-| HL-Gauss, σ/ς = 0.25 | 0.84 | 1.00 (1.1, 0.9, 1.0) | 2 |
+| HL-Gauss, σ/ς = 0.25 (variation, Almothana) | 0.88 | 0.97 (1.0, 0.9, 1.0) | 3 |
+| HL-Gauss, σ/ς = 0.25 (replication, ours) | 0.84 | 1.00 (1.1, 0.9, 1.0) | 2 |
 | Two-hot (ablation, Marwan) | 0.80 | 0.87 (0.8, 0.8, 1.0) | 0 |
 | Two-hot (replication, ours) | 0.85 | 0.90 (1.0, 0.7, 1.0) | 0 |
 
