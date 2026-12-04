@@ -55,6 +55,8 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `projection_mock.py` | Two-hot placeholder for `hl_gauss.py`; also defines the shared `bin_centers()` |
 | `train_hlgauss.py` | Trains the full method, the ablation (`--projection two_hot`) and variations (`--sigma-ratio`, `--v-min/--v-max`, `--num-bins`) |
 | `evaluate.py` | Per-stage evaluation of checkpoints on all 32 stages: completion and x-distance, seen (world 1) vs held-out (worlds 2-8) |
+| `eval_heldout.py` | Held-out evaluation (Alqaseem): one held-out stage (default 2-1) with 3 lives like `verify.py`, 1 greedy + 10 ε = 0.05 games per checkpoint |
+| `plot_report.py` | Report figures (Alqaseem) in `results/figures/`: training curves, 6-panel diagnostics, held-out plot, `summary.csv` |
 | `plot_results.py` | Report figures in `results/`: learning curves (mean and min..max over seeds) and evaluation bars |
 | `ddqn.py` | Starter Double DQN: our regression **baseline** (unchanged) |
 | `train_baseline.py` | Trains the baseline (one seed), with the same loop and logs as `train_hlgauss.py` |
@@ -115,6 +117,8 @@ To evaluate a checkpoint:
 python verify.py runs/hl_gauss_seed0/final.pt                                       # one game from 1-1
 python evaluate.py "runs/*_seed*/final.pt" --out results/eval_final.csv            # every stage, every run
 python plot_results.py --runs results/training --eval results/eval_final.csv      # figures in results/
+python eval_heldout.py runs/*_seed*/final.pt --level 2-1 --out results/heldout_eval.csv   # held-out stage, 3 lives
+python plot_report.py                                                               # figures in results/figures/
 ```
 
 ## Submission interface (from the course)

@@ -1,7 +1,7 @@
 """Learning curves, held-out results and a summary table for the report. Owner: Alqaseem.
 
-    python plot_results.py                                  # reads runs/*_seed*/ and results/heldout_eval.csv
-    python plot_results.py --runs runs --heldout results/heldout_eval.csv --out results/figures
+    python plot_report.py                                   # reads results/training/ and results/heldout_eval.csv
+    python plot_report.py --runs results/training --heldout results/heldout_eval.csv --out results/figures
 
 Reads every run folder runs/<name>_seed<N>/ (train_metrics.csv, eval.csv), groups the seeds of each <name>, and
 writes into --out:
@@ -27,10 +27,12 @@ import numpy as np
 import pandas as pd
 
 # Fixed color per method, so a method has the same color in every figure. Validated categorical order.
-COLORS = {"baseline": "#257de0", "hl_gauss": "#f47230", "two_hot": "#00b894", "sigma025": "#f2a600"}
+COLORS = {"hl_gauss": "#2a78d6", "baseline": "#eb6834", "two_hot": "#1baf7a", "sigma025": "#eda100",
+          "two_hot_rep": "#1baf7a", "sigma025_rep": "#eda100"}   # same as plot_results.py
 EXTRA = ["#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 LABELS = {"baseline": "Huber DDQN (baseline)", "hl_gauss": "HL-Gauss (method)", "two_hot": "Two-hot (ablation)",
-          "sigma025": "HL-Gauss, σ/ς = 0.25"}
+          "sigma025": "HL-Gauss, σ/ς = 0.25", "two_hot_rep": "Two-hot (replication)",
+          "sigma025_rep": "HL-Gauss, σ/ς = 0.25 (replication)"}
 ORDER = list(COLORS)
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 TRAIN_METRICS = [("loss", "Training loss*"), ("q_mean", "Mean Q (taken actions)"),
@@ -40,7 +42,8 @@ TRAIN_METRICS = [("loss", "Training loss*"), ("q_mean", "Mean Q (taken actions)"
 
 def parse_args():
     p = argparse.ArgumentParser()
-    p.add_argument("--runs", default="runs", help="folder with <name>_seed<N>/ run folders")
+    p.add_argument("--runs", default="results/training", help="folder with <name>_seed<N>/ run folders")
+    p.add_argument("--skip", nargs="*", default=["two_hot_rep", "sigma025_rep"], help="runs left out (replications)")
     p.add_argument("--heldout", default="results/heldout_eval.csv")
     p.add_argument("--out", default="results/figures")
     p.add_argument("--smooth", type=int, default=3, help="rolling window, in eval games, for the eval curves")
@@ -220,7 +223,7 @@ def main():
     args = parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    runs = load_runs(Path(args.runs))
+    runs = {k: v for k, v in load_runs(Path(args.runs)).items() if k not in args.skip}
     heldout = pd.read_csv(args.heldout) if Path(args.heldout).exists() else None
     if heldout is not None:
         heldout["run"] = heldout["run"].astype(str)

@@ -2,8 +2,8 @@
 
 Plays every given checkpoint on one stage that no agent trained on, and writes one CSV row per episode.
 
-    python eval_heldout.py runs/*/final.pt                         # default: stage 1-3
-    python eval_heldout.py runs/*/final.pt --level 1-3 --noisy-episodes 10 --out results/heldout_eval.csv
+    python eval_heldout.py runs/*/final.pt                         # default: stage 2-1
+    python eval_heldout.py runs/*/final.pt --level 2-1 --noisy-episodes 10 --out results/heldout_eval.csv
 
 Protocol (the same for every run):
 - The episode starts at the held-out stage with 3 lives, the same rules as verify.py, and ends when the stage is
@@ -40,7 +40,7 @@ MAX_STEPS = 5_000   # safety cap; the in-game timer kills a stuck Mario long bef
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("checkpoints", nargs="+", help="checkpoint files, e.g. runs/*/final.pt")
-    p.add_argument("--level", default="1-3", help="held-out stage (default 1-3)")
+    p.add_argument("--level", default="2-1", help="held-out stage (default 2-1: no training run got past 1-3)")
     p.add_argument("--noisy-episodes", type=int, default=10, help="extra episodes with random actions")
     p.add_argument("--epsilon", type=float, default=0.05, help="random-action probability in noisy episodes")
     p.add_argument("--out", default="results/heldout_eval.csv")
