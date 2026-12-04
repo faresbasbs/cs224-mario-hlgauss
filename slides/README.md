@@ -1,6 +1,6 @@
 # Slides
 
-**[HL-Gauss_on_Super_Mario.pdf](HL-Gauss_on_Super_Mario.pdf)**: the presentation, 15 slides. GitHub shows it in the browser.
+**[HL-Gauss_on_Super_Mario.pdf](HL-Gauss_on_Super_Mario.pdf)**: the presentation, 16 slides. GitHub shows it in the browser.
 
 | File | What it is |
 |---|---|
@@ -17,10 +17,11 @@ results → tested variations → final results.
 - Marwan: 5–6 (baseline, compute)
 - Alqaseem: 7–11 (evaluation, results, claims, discussion)
 - Abdulaziz: 12 (ablation)
-- Almothana: 13 (variation)
-- Alqaseem: 14 (held-out results); whoever closes: 15
+- Almothana: 13 (σ variation)
+- Fares: 14 (Q ≈ 0 variation)
+- Alqaseem: 15 (held-out results); whoever closes: 16
 
-Slides 12 and 13 were filled in by Fares as stand-ins; Abdulaziz and Almothana can replace them. Slide 14 still
+Slides 12 and 13 were filled in by Fares as stand-ins; Abdulaziz and Almothana can replace them. Slide 15 still
 has a yellow **[placeholder]** for the baseline's held-out number.
 
 **Rebuilding.** After editing `source/` (or exporting it from the online copy), run `python slides/build_deck.py` to

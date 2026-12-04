@@ -100,14 +100,8 @@ the same as the baseline's.
    updates.
 
 **Changes for Mario, and why.**
-- **Value range [-60, 660].** The paper uses [-10, 10] for clipped Atari rewards. Mario's training reward is
-  not clipped:
-  - per step: progress plus time penalty, −25 for a death (measured −31 to +12 per step);
-  - +500 for each stage cleared.
-
-  With γ = 0.9 a state just before a flag is worth up to about 640. We measured the discounted returns over 100k
-  steps each, for random play and for the pretrained agent. All fell in [-49, 577] (CONTRACT.md §4), so
-  [-60, 660] covers them.
+- **Value range [-60, 660]** instead of the paper's [-10, 10] for clipped Atari rewards. Mario's reward is not
+  clipped (−31 to +12 per step, +500 per stage), and the measured discounted returns lie in [-49, 577] (§7.1).
 - **101 bins instead of 51.** Our range is about 36× wider than the paper's. With 51 bins one bin would be
   about 14 wide, roughly one step's maximum reward. With 101 bins it is about 7.
 - **Clipping the target.** We clip y to [v_min, v_max] before the projection, so the paper's formula cannot
@@ -137,6 +131,31 @@ nothing extra on the GPU. Every 10k steps we log the cross-entropy, mean predict
 entropy and the fraction of clipped targets. `python hlgauss_ddqn.py` runs sanity checks (shapes, expected Q, a
 learning step, a checkpoint round trip, `init_q`); `python train_hlgauss.py --seed N` reproduces a run.
 
+## Variation: start Q near 0 instead of 253
+
+**We changed the initial Q because we observed it starting at 253.** An untrained categorical network predicts an
+almost uniform distribution over the bins, so its expected Q is the middle of the range: 253 in our runs, while
+the baseline starts at 0 and real returns are mostly between −25 and 150. Early targets are therefore far too
+optimistic, and the HL-Gauss Q-value takes about 300k steps to fall to the baseline's level (`results/fig_q0.png`).
+We suspected this cost HL-Gauss its early learning, and listed it as one reason the baseline wins.
+
+**Change.** `--init-q 0` sets the output layer's bias to log p̂(0), the HL-Gauss target for a value of 0, so the
+untrained network's distribution sits on 0 (`init_output_bias` in `hlgauss_ddqn.py`). Nothing else changes:
+3 seeds × 2M steps, same settings.
+
+**Result.** The fix works on the Q-values: they start at about 6, like the baseline's, and rise with it. It does
+**not** help performance:
+
+| Run | Last 10 games (per seed) | All 40 games | Games reaching 1-3 (of 120) | Held-out 2-1, furthest x (greedy / ε = 0.05) |
+|---|---|---|---|---|
+| HL-Gauss (Q starts ≈ 253) | 1.30 (1.3, 1.2, 1.4) | 1.05 | 18 | 903 / 1024 |
+| HL-Gauss, Q starts ≈ 0 | 1.17 (1.3, 1.1, 1.1) | 1.00 | 10 | 910 / 875 |
+| Huber baseline | 1.73 (1.7, 1.7, 1.8) | 1.32 | 53 | pending |
+
+Over the first 10 evaluations (500k steps) it is marginally ahead (0.70 vs. 0.63 stages), and later it is
+slightly behind; both differences are within the seed spread. **So the optimistic start is not why the baseline
+wins**: we can rule it out as an explanation for claim C1 failing.
+
 ---
 
 ## Appendix: numbers for the results and claims sections
@@ -152,6 +171,7 @@ Figure: `results/fig_stages_cleared.png`.
 | HL-Gauss, σ/ς = 0.25 (replication, Fares) | 0.84 | 1.00 (1.1, 0.9, 1.0) | 2 |
 | Two-hot (ablation, Marwan) | 0.80 | 0.87 (0.8, 0.8, 1.0) | 0 |
 | Two-hot (replication, Fares) | 0.85 | 0.90 (1.0, 0.7, 1.0) | 0 |
+| HL-Gauss, Q starts ≈ 0 (variation, Fares) | 1.00 | 1.17 (1.3, 1.1, 1.1) | 10 |
 
 **Held-out stage 2-1** (`eval_heldout.py`; no training run ever reached world 2; 1 greedy + 10 games at ε = 0.05
 per checkpoint). Figure: `results/figures/heldout.png`. No agent clears 2-1. Furthest x:
@@ -176,4 +196,4 @@ Likely reasons C1 fails here:
 - **Network size:** the paper's gains grow with network size, and we kept the small starter CNN.
 - **Value range:** about 36× wider than the paper's, with rare +500 flag rewards that use only a few bins.
 - **Deterministic dynamics:** Mario is deterministic. The paper is inconsistent about whether HL-Gauss helps there.
-- **Optimistic start:** the initial Q of about 253 costs early training.
+- **Not the optimistic start:** starting Q near 0 instead of 253 did not help (1.17 vs. 1.30).

@@ -14,7 +14,7 @@ Fares. HL-Gauss is about how the value function is learned, so it targets value-
 
 ## 4. What we changed for Mario
 
-Fares. The comparison is fair because only the output layer (512 to 8 actions × 101 bins) and the loss differ. The chart shows a cost of the method we did not expect: a uniform prediction means Q starts at the middle of the range, so early targets are very optimistic. It washes out in the first few percent of training.
+Fares. The comparison is fair because only the output layer (512 to 8 actions × 101 bins) and the loss differ. The chart shows a cost of the method we did not expect: a uniform prediction means Q starts at the middle of the range, so early targets are very optimistic. It washes out in the first few percent of training, and starting Q near 0 instead did not help (slide 14).
 
 ## 5. A matched baseline: same loop, only the loss differs
 
@@ -52,10 +52,14 @@ Abdulaziz. Two-hot puts the target's mass on only the two bins next to y, so the
 
 Almothana. The paper claims a wide range of σ/ς works (C4). Here 0.25 is much worse than 0.75: the order is 0.75 > 0.25 > two-hot, so how much the target is smoothed matters more than the paper suggests.
 
-## 14. Held-out stage 2-1: no agent clears it
+## 14. We saw Q start at 253, so we started it near 0: no gain
+
+Fares. An untrained categorical network predicts a nearly uniform distribution, so its Q is the middle of the range, 253, while real returns are mostly under 150. We set the output bias to the log of the HL-Gauss target for 0, so the untrained net predicts 0. It fixes the Q-values (left) but not the learning (right): marginally ahead in the first 500k steps, slightly behind at the end, both within noise. This rules out one of our explanations for why regression wins.
+
+## 15. Held-out stage 2-1: no agent clears it
 
 Alqaseem. The agents learned world 1, not Mario in general: the per-stage evaluation agrees, with x-distance on worlds 2-8 about a third of world 1's for every method. Add the baseline points once Marwan shares his checkpoints: python eval_heldout.py runs/baseline_seed*/final.pt --level 2-1.
 
-## 15. Takeaways
+## 16. Takeaways
 
 Whoever closes. End on the honest result: the method works and its key ingredient is confirmed, but the paper's headline claim does not transfer to this budget and network. That is a finding, not a failure.

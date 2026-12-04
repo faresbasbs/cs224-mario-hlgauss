@@ -178,7 +178,7 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 </div>
 </div>
 <div class="foot"><p>hlgauss_ddqn.py · CONTRACT.md</p><p class="pg"></p></div>
-<aside>Fares. The comparison is fair because only the output layer (512 to 8 actions × 101 bins) and the loss differ. The chart shows a cost of the method we did not expect: a uniform prediction means Q starts at the middle of the range, so early targets are very optimistic. It washes out in the first few percent of training.</aside>
+<aside>Fares. The comparison is fair because only the output layer (512 to 8 actions × 101 bins) and the loss differ. The chart shows a cost of the method we did not expect: a uniform prediction means Q starts at the middle of the range, so early targets are very optimistic. It washes out in the first few percent of training, and starting Q near 0 instead did not help (slide 14).</aside>
 </section>
 <section id="baseline">
 <p class="eyebrow">BASELINE · MARWAN</p>
@@ -274,7 +274,7 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 <div class="card in" style="--i:2"><h3>A 36× wider value range</h3><p class="txt">The +500 flags that matter most land in a few of 101 bins.</p></div>
 <div class="card in" style="--i:3"><h3>Deterministic game</h3><p class="txt">Classification helps most with noisy targets, and Mario isn’t noisy.</p></div>
 </div>
-<p>Plus the optimistic start (Q ≈ 253) costs the first ~300k steps.</p>
+<p>Not the optimistic start: starting Q near 0 instead of 253 did not help (slide 14).</p>
 <div class="foot"><p>Limitations: 3 seeds, deterministic single-game evaluations, one held-out stage</p><p class="pg"></p></div>
 <aside>Alqaseem. These are hypotheses, not tested causes. The paper itself is inconsistent about deterministic dynamics (section 5.2.1 vs the Figure 15 caption), which is worth mentioning if asked.</aside>
 </section>
@@ -316,6 +316,16 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 <div class="foot"><p>results/variation_sigma025.md</p><p class="pg"></p></div>
 <aside>Almothana. The paper claims a wide range of σ/ς works (C4). Here 0.25 is much worse than 0.75: the order is 0.75 > 0.25 > two-hot, so how much the target is smoothed matters more than the paper suggests.</aside>
 </section>
+<section id="initq">
+<p class="eyebrow">VARIATION · FARES</p>
+<h2>We saw Q start at 253, so we started it near 0: no gain</h2>
+<div class="figure">
+<img src="../results/fig_q0.png" alt="Left: mean predicted Q over the first 500k steps; HL-Gauss starts at 253, the Q near 0 variant and the baseline start near 6 and all meet near 110 by 300k steps. Right: stages cleared over 2M steps; the baseline ends near 1.8, HL-Gauss near 1.2 and the Q near 0 variant near 1.2." style="width:1400px; height:440px; object-fit:contain; background:#FFFFFF; border-radius:12px;">
+</div>
+<p>Q now starts at ≈ 6, like the baseline’s. Stages cleared, last 10 games: <strong>1.17</strong> vs 1.30 for HL-Gauss, within the seed spread. So the optimistic start is <em>not</em> why the baseline wins.</p>
+<div class="foot"><p>--init-q 0 · hlgauss_ddqn.py init_output_bias · results/fig_q0.png</p><p class="pg"></p></div>
+<aside>Fares. An untrained categorical network predicts a nearly uniform distribution, so its Q is the middle of the range, 253, while real returns are mostly under 150. We set the output bias to the log of the HL-Gauss target for 0, so the untrained net predicts 0. It fixes the Q-values (left) but not the learning (right): marginally ahead in the first 500k steps, slightly behind at the end, both within noise. This rules out one of our explanations for why regression wins.</aside>
+</section>
 <section id="heldout">
 <p class="eyebrow">HELD-OUT · ALQASEEM</p>
 <h2>Held-out stage 2-1: no agent clears it</h2>
@@ -332,7 +342,7 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 <div class="grid3">
 <div class="card in" style="--i:0"><p class="big big-orange" style="font-size:96px;">1</p><h3>Regression wins on Mario at 2M steps</h3><p class="txt">The Huber baseline beats HL-Gauss by more than the seed spread.</p></div>
 <div class="card in" style="--i:1"><p class="big big-blue" style="font-size:96px;">2</p><h3>Smoothing is what matters</h3><p class="txt">HL-Gauss beats two-hot and a narrower σ, in two independent sets of runs.</p></div>
-<div class="card in" style="--i:2"><p class="big big-ink" style="font-size:96px;">3</p><h3>Next we’d try</h3><p class="txt">A bigger network, longer training, a narrower or symlog range, and Q starting near 0.</p></div>
+<div class="card in" style="--i:2"><p class="big big-ink" style="font-size:96px;">3</p><h3>Next we’d try</h3><p class="txt">A bigger network, longer training, and a narrower or symlog value range. (Starting Q near 0: tried, no gain.)</p></div>
 </div>
 <p>Code, logs and figures: the team repository. Every number here is regenerated from results/training.</p>
 <div class="foot"><p>Thank you · questions</p><p class="pg"></p></div>
