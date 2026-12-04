@@ -52,8 +52,7 @@ two-hot, why cross-entropy is scale-invariant, and the claims C1, C2 and C4.
 
 ## Still open
 
-- [ ] The baseline's held-out 2-1 numbers (slide 15, §4.3 and §7.2). The baseline replication is running; Marwan's
-  checkpoints work too.
+- [x] The baseline's held-out 2-1 numbers (slide 15, §6, §7.2), from the baseline replication (`baseline_rep`).
 - [x] The Q ≈ 0 variation results (§7.2, slide 14).
 - [ ] Repo access for the TAs.
 - [ ] Optional: owners replace the stand-in sections and slides with their own.

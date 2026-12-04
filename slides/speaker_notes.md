@@ -34,7 +34,7 @@ Alqaseem. Everyone clears 1-1 by about 400k steps. Then the Huber baseline keeps
 
 ## 9. Scoreboard: baseline > HL-Gauss > σ 0.25 ≈ two-hot
 
-Alqaseem. Read the order aloud, then the robustness point: the gap between baseline and HL-Gauss is larger than the seed spread, and the ordering repeated in two independent sets of runs on different machines.
+Alqaseem. Read the order aloud, then the robustness point: the ordering repeated in two independent sets of runs on different machines. Be honest about the gap: in Marwan's runs it is larger than the seed spread, in our replication of the baseline it is smaller (1.47 vs 1.30, one seed at 1.1). Over all 6 baseline seeds it is 1.60 vs 1.30.
 
 ## 10. One claim fails, one holds, one partly holds
 
@@ -58,7 +58,7 @@ Fares. An untrained categorical network predicts a nearly uniform distribution, 
 
 ## 15. Held-out stage 2-1: no agent clears it
 
-Alqaseem. The agents learned world 1, not Mario in general: the per-stage evaluation agrees, with x-distance on worlds 2-8 about a third of world 1's for every method. Add the baseline points once Marwan shares his checkpoints: python eval_heldout.py runs/baseline_seed*/final.pt --level 2-1.
+Alqaseem. The agents learned world 1, not Mario in general: the per-stage evaluation agrees, with x-distance on worlds 2-8 about a third of world 1's for every method. The baseline points come from our replication of the baseline (same code, second machine). One baseline seed dies at the start of the stage when greedy, so its greedy mean (705) is noisy; with random actions it is level with the others.
 
 ## 16. Takeaways
 
