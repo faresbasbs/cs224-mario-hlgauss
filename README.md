@@ -37,6 +37,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | Part | State |
 |---|---|
 | Core method (`hlgauss_ddqn.py`) | Done; sanity checks pass, GPU smoke test passed (222 steps/s on an RTX 4070 SUPER) |
+| Variation σ/ς = 0.25 (3 seeds) | Done (Almothana): 2M steps per seed, results in [results/variation_sigma025.md](results/variation_sigma025.md) |
 | Projection (`hl_gauss.py`) | Done (Abdulaziz): HL-Gauss + two-hot, synthetic tests in `python hl_gauss.py` |
 | Value range `[v_min, v_max]` | **`[-60, 660]`**, confirmed by measured returns (CONTRACT.md §4, `results/value_range.txt`) |
 | Baseline (Huber DDQN, 3 seeds) | Done: 2M steps per seed, results in [results/baseline.md](results/baseline.md) |
