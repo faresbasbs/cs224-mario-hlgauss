@@ -59,7 +59,8 @@ Gradients are clipped to norm 10, as in the baseline.
 **Changes for Mario:**
 - **Value range.** The paper uses [-10, 10] with clipped Atari rewards. Mario's shaped reward adds +500 per
   stage, and per-step rewards are about ±15. With γ = 0.9 the values reach about 650 near a flag
-  (CONTRACT.md §4). We use [v_min, v_max] = TBD, chosen from measured returns.
+  (CONTRACT.md §4). We use [v_min, v_max] = [-60, 660]: every measured discounted return, both for random
+  play and for the pretrained agent, falls in [-49, 577].
 - **Number of bins.** We use 101 bins instead of the paper's 51 so the bin width (~7) stays below one step's
   maximum reward.
 - **Clipping targets.** We clip y to [v_min, v_max] before projecting. The paper's reference code does not
@@ -77,10 +78,10 @@ Gradients are clipped to norm 10, as in the baseline.
 | Learning starts after | 5k transitions |
 | Target sync | every 2k updates |
 | ε | 1.0 → 0.05, decay 0.99999 per step |
-| Budget | TBD steps |
+| Budget | 2M environment steps per run, from scratch |
 | Seeds | 3 |
 
-Method-specific settings: m = 101, σ/ς = 0.75, [v_min, v_max] = TBD.
+Method-specific settings: m = 101, σ/ς = 0.75, [v_min, v_max] = [-60, 660].
 
 **Reward shaping.** We use the course's shaped training reward unchanged for both methods: x-progress, time
 penalty, −25 on death, +500 per stage, and the stall kill. A lost life is stored as a terminal transition
@@ -92,6 +93,39 @@ untrained network was 261. The baseline starts near 0, and true values are mostl
 early HL-Gauss targets are optimistic until learning pulls them down. Optimism may also encourage early
 exploration. Possible variation: initialise the output-layer bias so the initial mass sits near 0 ("we changed
 X because we observed Y").
+
+In the full runs (`results/fig_q_mean.png`), the mean Q of the actions taken starts at about 253. It falls to about
+82 by 60k steps, then settles at about 110 from about 300k steps onwards, the same in all 3 seeds. The optimistic
+start therefore washes out within the first 3% of training.
+
+**Results of the full method (3 seeds, 2M steps).** All seeds clear 1-1 in the in-training evaluation from about
+350k steps on (`results/fig_stages_cleared.png`). At 2M steps, seeds 0 and 1 clear one stage and seed 2 clears
+two. In the per-stage evaluation (`evaluate.py`, greedy, one game per stage), every seed completes 1-1 and none
+completes another stage. Mean x-distance is 1360 ± 101 on world 1 and 447 ± 19 on the held-out worlds 2-8.
+
+**Comparison** (in-training evaluation, one game from 1-1 every 50k steps; 3 seeds each, 2M steps):
+
+| Run | Stages cleared, all 40 games | Last 10 games (per seed) | Games reaching 1-3 (of 120) |
+|---|---|---|---|
+| Huber DDQN (baseline, Marwan) | 1.32 | 1.73 (1.7, 1.7, 1.8) | 53 |
+| **HL-Gauss (ours)** | 1.05 | 1.30 (1.3, 1.2, 1.4) | 18 |
+| HL-Gauss, σ/ς = 0.25 (variation, Almothana) | 0.88 | 0.97 (1.0, 0.9, 1.0) | 3 |
+| HL-Gauss, σ/ς = 0.25 (replication, ours) | 0.84 | 1.00 (1.1, 0.9, 1.0) | 2 |
+| Two-hot (ablation, Marwan) | 0.80 | 0.87 (0.8, 0.8, 1.0) | 0 |
+| Two-hot (replication, ours) | 0.85 | 0.90 (1.0, 0.7, 1.0) | 0 |
+
+- **In our setting HL-Gauss does not beat the regression baseline.** The baseline is ahead from about 0.9M steps
+  on (`results/fig_stages_cleared.png`). This is the opposite of the paper's main claim; possible reasons for the
+  report's claims-vs-reality section:
+  - our budget is small (2M steps vs 200M frames in the paper);
+  - the paper's gains are largest with big networks and noisy targets, and we keep the small starter CNN;
+  - our value range is about 36× wider than the paper's, with rare +500 flag rewards that sit in a handful of bins;
+  - the optimistic initial Q (about 253) costs early steps.
+- **The Gaussian smoothing matters, in the direction the paper predicts.** HL-Gauss beats two-hot, which
+  projects onto 2 bins without smoothing, in both independent sets of two-hot runs, and beats the narrower
+  σ/ς = 0.25. Wider smoothing is better: 0.75 > 0.25 > two-hot.
+- **Value scale.** After the initial transient, Q settles at about 110 for every method, including the baseline
+  (`results/fig_q_mean.png`), so the classification loss does not change the learned value scale.
 
 **Cost.** One update takes 10.1 ms vs. 8.7 ms for the baseline (batch 32, CPU, 20 threads), about 17% more.
 

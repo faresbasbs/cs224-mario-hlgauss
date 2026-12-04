@@ -37,12 +37,14 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | Part | State |
 |---|---|
 | Core method (`hlgauss_ddqn.py`) | Done; sanity checks pass, GPU smoke test passed (222 steps/s on an RTX 4070 SUPER) |
-| Variation σ/ς = 0.25 (3 seeds) | Done (Almothana): 2M steps per seed, results in [results/variation_sigma025.md](results/variation_sigma025.md) |
 | Projection (`hl_gauss.py`) | Done (Abdulaziz): HL-Gauss + two-hot, synthetic tests in `python hl_gauss.py` |
 | Value range `[v_min, v_max]` | **`[-60, 660]`**, confirmed by measured returns (CONTRACT.md §4, `results/value_range.txt`) |
-| Baseline (Huber DDQN, 3 seeds) | Done: 2M steps per seed, results in [results/baseline.md](results/baseline.md) |
 | Step budget | **2M steps per run** (CONTRACT.md §3; benchmark in [docs/compute_budget.md](docs/compute_budget.md)) |
-| Ablation (two-hot, 3 seeds) | Done: 2M steps per seed, results in [results/ablation_two_hot.md](results/ablation_two_hot.md) |
+| Full method (HL-Gauss, 3 seeds) | Done (Fares): 2M steps per seed, logs in `results/training/hl_gauss_seed*` |
+| Baseline (Huber DDQN, 3 seeds) | Done (Marwan): 2M steps per seed, results in [results/baseline.md](results/baseline.md) |
+| Ablation (two-hot, 3 seeds) | Done (Marwan): 2M steps per seed, results in [results/ablation_two_hot.md](results/ablation_two_hot.md) |
+| Variation σ/ς = 0.25 (3 seeds) | Done (Almothana): 2M steps per seed, results in [results/variation_sigma025.md](results/variation_sigma025.md) |
+| Comparison and figures | Done: `results/fig_*.png`, per-stage evaluation `results/eval_final.csv`, table in `report/fares_sections.md`. Independent replications: `two_hot_rep`, `sigma025_rep` |
 
 ## Files
 
@@ -52,6 +54,8 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `hlgauss_ddqn.py` | Core method: categorical Q-network + cross-entropy DDQN agent (`python hlgauss_ddqn.py` runs its checks) |
 | `projection_mock.py` | Two-hot placeholder for `hl_gauss.py`; also defines the shared `bin_centers()` |
 | `train_hlgauss.py` | Trains the full method, the ablation (`--projection two_hot`) and variations (`--sigma-ratio`, `--v-min/--v-max`, `--num-bins`) |
+| `evaluate.py` | Per-stage evaluation of checkpoints on all 32 stages: completion and x-distance, seen (world 1) vs held-out (worlds 2-8) |
+| `plot_results.py` | Report figures in `results/`: learning curves (mean and min..max over seeds) and evaluation bars |
 | `ddqn.py` | Starter Double DQN: our regression **baseline** (unchanged) |
 | `train_baseline.py` | Trains the baseline (one seed), with the same loop and logs as `train_hlgauss.py` |
 | `train.py` | Starter trainer (not used for our results) |
@@ -60,7 +64,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `verify.py` | Plays one game and reports stages cleared and score (starter) |
 | `pretrained.pt` | Starter DDQN checkpoint (1M steps) |
 | `wheels/` | Course build of `nes-py` |
-| `results/` | Result CSVs and summaries; the baseline is in `results/baseline.md` |
+| `results/` | Result CSVs, summaries and figures: training logs in `results/training/`, per-stage evaluation in `results/eval_final.csv`, baseline in `results/baseline.md`, ablation in `results/ablation_two_hot.md` |
 | `docs/compute_budget.md` | Step budget, benchmark results, hardware and run plan |
 
 ## Setup
@@ -108,7 +112,9 @@ git-ignored.
 To evaluate a checkpoint:
 
 ```sh
-python verify.py runs/hl_gauss_seed0/final.pt
+python verify.py runs/hl_gauss_seed0/final.pt                                       # one game from 1-1
+python evaluate.py "runs/*_seed*/final.pt" --out results/eval_final.csv            # every stage, every run
+python plot_results.py --runs results/training --eval results/eval_final.csv      # figures in results/
 ```
 
 ## Submission interface (from the course)
