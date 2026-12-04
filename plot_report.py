@@ -28,11 +28,11 @@ import pandas as pd
 
 # Fixed color per method, so a method has the same color in every figure. Validated categorical order.
 COLORS = {"hl_gauss": "#2a78d6", "baseline": "#eb6834", "two_hot": "#1baf7a", "sigma025": "#eda100",
-          "two_hot_rep": "#1baf7a", "sigma025_rep": "#eda100"}   # same as plot_results.py
+          "two_hot_rep": "#1baf7a", "sigma025_rep": "#eda100", "baseline_rep": "#eb6834"}   # same as plot_results.py
 EXTRA = ["#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 LABELS = {"baseline": "Huber DDQN (baseline)", "hl_gauss": "HL-Gauss (method)", "two_hot": "Two-hot (ablation)",
           "sigma025": "HL-Gauss, σ/ς = 0.25", "two_hot_rep": "Two-hot (replication)",
-          "sigma025_rep": "HL-Gauss, σ/ς = 0.25 (replication)"}
+          "sigma025_rep": "HL-Gauss, σ/ς = 0.25 (replication)", "baseline_rep": "Huber DDQN (baseline, replication)"}
 ORDER = list(COLORS)
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 TRAIN_METRICS = [("loss", "Training loss*"), ("q_mean", "Mean Q (taken actions)"),
@@ -43,7 +43,8 @@ TRAIN_METRICS = [("loss", "Training loss*"), ("q_mean", "Mean Q (taken actions)"
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--runs", default="results/training", help="folder with <name>_seed<N>/ run folders")
-    p.add_argument("--skip", nargs="*", default=["two_hot_rep", "sigma025_rep"], help="runs left out (replications)")
+    p.add_argument("--skip", nargs="*", default=["two_hot_rep", "sigma025_rep", "baseline_rep", "hl_gauss_q0"],
+                   help="runs left out (replications; the Q ≈ 0 variation has its own figure)")
     p.add_argument("--heldout", default="results/heldout_eval.csv")
     p.add_argument("--out", default="results/figures")
     p.add_argument("--smooth", type=int, default=3, help="rolling window, in eval games, for the eval curves")

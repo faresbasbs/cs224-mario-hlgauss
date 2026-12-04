@@ -20,13 +20,14 @@ import numpy as np
 
 # Colour follows the run, never its rank, so every figure uses the same colour for the same method.
 COLORS = {"hl_gauss": "#2a78d6", "baseline": "#eb6834", "two_hot": "#1baf7a", "sigma025": "#eda100",
-          "two_hot_rep": "#1baf7a", "sigma025_rep": "#eda100", "hl_gauss_q0": "#7c4dcc"}   # replications share their method's colour and
+          "two_hot_rep": "#1baf7a", "sigma025_rep": "#eda100", "hl_gauss_q0": "#7c4dcc", "baseline_rep": "#eb6834"}   # replications share their method's colour and
 #                                                                  never share a figure with it (--skip)
 EXTRA = ["#e87ba4", "#008300"]
 LABELS = {"hl_gauss": "HL-Gauss (ours)", "baseline": "Huber DDQN (baseline)", "two_hot": "Two-hot (ablation)",
           "sigma025": "HL-Gauss, σ/ς = 0.25", "two_hot_rep": "Two-hot (ablation, replication)",
-          "sigma025_rep": "HL-Gauss, σ/ς = 0.25 (replication)", "hl_gauss_q0": "HL-Gauss, Q starts ≈ 0"}
-ORDER = ["hl_gauss", "baseline", "two_hot", "sigma025", "two_hot_rep", "sigma025_rep", "hl_gauss_q0"]
+          "sigma025_rep": "HL-Gauss, σ/ς = 0.25 (replication)", "hl_gauss_q0": "HL-Gauss, Q starts ≈ 0",
+          "baseline_rep": "Huber DDQN (baseline, replication)"}
+ORDER = ["hl_gauss", "baseline", "two_hot", "sigma025", "two_hot_rep", "sigma025_rep", "hl_gauss_q0", "baseline_rep"]
 INK, MUTED, GRID = "#2b2b29", "#6b6a64", "#e4e3de"
 
 
@@ -164,7 +165,7 @@ def main():
     p.add_argument("--eval", default=None, help="CSV written by evaluate.py")
     p.add_argument("--out", default="results")
     p.add_argument("--smooth", type=int, default=5, help="trailing window, in evaluations / log rows")
-    p.add_argument("--skip", nargs="*", default=["two_hot_rep", "sigma025_rep", "hl_gauss_q0"],
+    p.add_argument("--skip", nargs="*", default=["two_hot_rep", "sigma025_rep", "hl_gauss_q0", "baseline_rep"],
                    help="run names left out of the main curves (the Q ≈ 0 run gets its own figure)")
     args = p.parse_args()
     out = Path(args.out)

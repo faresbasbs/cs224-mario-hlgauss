@@ -150,7 +150,7 @@ untrained network's distribution sits on 0 (`init_output_bias` in `hlgauss_ddqn.
 |---|---|---|---|---|
 | HL-Gauss (Q starts ≈ 253) | 1.30 (1.3, 1.2, 1.4) | 1.05 | 18 | 903 / 1024 |
 | HL-Gauss, Q starts ≈ 0 | 1.17 (1.3, 1.1, 1.1) | 1.00 | 10 | 910 / 875 |
-| Huber baseline | 1.73 (1.7, 1.7, 1.8) | 1.32 | 53 | pending |
+| Huber baseline | 1.73 (1.7, 1.7, 1.8) | 1.32 | 53 | 705 / 983 (replication) |
 
 Over the first 10 evaluations (500k steps) it is marginally ahead (0.70 vs. 0.63 stages), and later it is
 slightly behind; both differences are within the seed spread. **So the optimistic start is not why the baseline
@@ -171,6 +171,7 @@ Figure: `results/fig_stages_cleared.png`.
 | HL-Gauss, σ/ς = 0.25 (replication, Fares) | 0.84 | 1.00 (1.1, 0.9, 1.0) | 2 |
 | Two-hot (ablation, Marwan) | 0.80 | 0.87 (0.8, 0.8, 1.0) | 0 |
 | Two-hot (replication, Fares) | 0.85 | 0.90 (1.0, 0.7, 1.0) | 0 |
+| Huber DDQN (baseline replication, Fares) | 1.20 | 1.47 (1.6, 1.7, 1.1) | 38 |
 | HL-Gauss, Q starts ≈ 0 (variation, Fares) | 1.00 | 1.17 (1.3, 1.1, 1.1) | 10 |
 
 **Held-out stage 2-1** (`eval_heldout.py`; no training run ever reached world 2; 1 greedy + 10 games at ε = 0.05
@@ -178,7 +179,7 @@ per checkpoint). Figure: `results/figures/heldout.png`. No agent clears 2-1. Fur
 - HL-Gauss: 903 greedy, 1024 with ε
 - two-hot: 689 greedy, 912 with ε
 - σ/ς = 0.25: 939 greedy, 915 with ε
-- baseline: pending Marwan's checkpoints
+- baseline (replication checkpoints): 705 greedy, 983 with ε
 
 **Every stage** (`evaluate.py`, one game per stage, ends at the first death). Every HL-Gauss seed clears 1-1 and
 nothing else. Mean x-distance is 1360 ± 101 on world 1 and 447 ± 19 on worlds 2-8.
@@ -187,7 +188,7 @@ nothing else. Mean x-distance is 1360 ± 101 on world 1 and 447 ± 19 on worlds 
 
 | Claim | Our result | Verdict |
 |---|---|---|
-| C1: HL-Gauss beats regression | Baseline 1.73 vs. HL-Gauss 1.30 stages (last 10 games); the baseline is ahead from about 0.9M steps | **Not reproduced** |
+| C1: HL-Gauss beats regression | Baseline 1.73 (replication: 1.47) vs. HL-Gauss 1.30 stages (last 10 games); the baseline is ahead from about 0.9M steps | **Not reproduced** |
 | C2: HL-Gauss beats two-hot | 1.30 vs. 0.87 and 0.90, in two independent sets of two-hot runs | **Reproduced** |
 | C4: wide range of σ/ς works | σ/ς = 0.25 is clearly worse than 0.75 (0.97 vs. 1.30), barely above two-hot | **Partly**: σ matters more than the paper says |
 

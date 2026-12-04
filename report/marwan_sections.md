@@ -54,6 +54,7 @@ about 17% slower per update on the CPU.
 | σ/ς = 0.25 variation | RTX 5070 (Almothana, WSL2) | 286 min |
 | HL-Gauss full method | RTX 4070 SUPER (Fares, WSL2) | 315 min |
 | Replications (two-hot, σ 0.25) | RTX 4070 SUPER (Fares, WSL2), 6 runs at once | about 8 h 20 min |
+| Baseline replication | RTX 4070 SUPER (Fares, WSL2) | about 3 h 55 min |
 
 We compare runs at equal environment steps, not equal wall-clock time, so the machine does not affect the
 results.
