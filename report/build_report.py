@@ -170,10 +170,11 @@ ul, ol { margin: 4px 0 8px; padding-left: 22px; } li { margin: 2px 0; } p { marg
 
 def main():
     md = assemble()
-    (REPORT / "REPORT.md").write_text(md + "\n", encoding="utf-8")
+    # newline="\n": keep LF line endings when this runs on Windows.
+    (REPORT / "REPORT.md").write_text(md + "\n", encoding="utf-8", newline="\n")
     page = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{html.escape(TITLE)}</title>'
             f"<style>{CSS}</style></head><body>\n{to_html(md)}\n</body></html>\n")
-    (REPORT / "REPORT.html").write_text(page, encoding="utf-8")
+    (REPORT / "REPORT.html").write_text(page, encoding="utf-8", newline="\n")
     print("wrote report/REPORT.md and report/REPORT.html")
 
 
