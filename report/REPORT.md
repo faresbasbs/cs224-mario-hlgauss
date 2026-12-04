@@ -108,14 +108,8 @@ the same as the baseline's.
    updates.
 
 **Changes for Mario, and why.**
-- **Value range [-60, 660].** The paper uses [-10, 10] for clipped Atari rewards. Mario's training reward is
-  not clipped:
-  - per step: progress plus time penalty, −25 for a death (measured −31 to +12 per step);
-  - +500 for each stage cleared.
-
-  With γ = 0.9 a state just before a flag is worth up to about 640. We measured the discounted returns over 100k
-  steps each, for random play and for the pretrained agent. All fell in [-49, 577] (CONTRACT.md §4), so
-  [-60, 660] covers them.
+- **Value range [-60, 660]** instead of the paper's [-10, 10] for clipped Atari rewards. Mario's reward is not
+  clipped (−31 to +12 per step, +500 per stage), and the measured discounted returns lie in [-49, 577] (§7.1).
 - **101 bins instead of 51.** Our range is about 36× wider than the paper's. With 51 bins one bin would be
   about 14 wide, roughly one step's maximum reward. With 101 bins it is about 7.
 - **Clipping the target.** We clip y to [v_min, v_max] before the projection, so the paper's formula cannot
@@ -144,8 +138,6 @@ death, +500 per stage, and the stall kill after 15 steps without progress. All e
 nothing extra on the GPU. Every 10k steps we log the cross-entropy, mean predicted Q, mean target, the predicted
 entropy and the fraction of clipped targets. `python hlgauss_ddqn.py` runs sanity checks (shapes, expected Q, a
 learning step, a checkpoint round trip, `init_q`); `python train_hlgauss.py --seed N` reproduces a run.
-
----
 
 ## 4. Results vs. baseline
 
@@ -232,12 +224,8 @@ HL-Gauss, the two-hot ablation and the σ/ς = 0.25 variation (both of the last 
   seed clears 1-1. On worlds 2-8 it is about 430–450 for all three.
 - So no agent generalises beyond the stages it practised.
 
-**Training diagnostics** (`results/figures/train_metrics.png`):
-- Clipped targets stayed below 0.007% in every run, so the value range [-60, 660] is wide enough.
-- HL-Gauss starts at Q ≈ 253, the middle of the range. After about 300k steps it settles at about 110, the
-  baseline's scale.
-- Wider smoothing gives higher predicted entropy: about 1.3 nats for σ/ς = 0.75, 0.65 for 0.25 and 0.85 for
-  two-hot.
+**Training diagnostics** (`results/figures/train_metrics.png`): clipped targets stayed below 0.007% in every run,
+so the value range is wide enough. The starting Q and the predicted entropy are discussed in §7.
 
 ![Stages cleared per evaluation game (one game from 1-1 with 3 lives every 50k steps), mean over 3 seeds with the min-max range.](../results/fig_stages_cleared.png)
 
@@ -261,16 +249,10 @@ selected with `--projection two_hot`; both projections live in `hl_gauss.py`.
 target shares information between neighbouring values. Two-hot is still classification with cross-entropy, so it
 isolates the smoothing: if two-hot did as well as HL-Gauss, the gain would come from the loss alone.
 
-**What a target looks like** (`results/figures/targets_ablation.png`, made by `plot_targets.py`). For a typical
-target y = 103 (bin width 7.1):
-- two-hot gives 2 bins non-zero mass (0.64 and 0.36);
-- HL-Gauss with σ/ς = 0.75 spreads it over 4 bins with more than 1% each, peaking at 0.45.
-
-Neither changes the value the network is trained towards (both have expectation y, up to the clipping at the
-range's edges); they differ in how much the loss rewards predicting a *nearby* value.
-
-**Implementation checks.** `python hl_gauss.py` tests both modes: rows sum to 1, the two-hot expectation equals
-y, HL-Gauss peaks on y, is symmetric and keeps its mean near y, and targets outside [v_min, v_max] are clipped instead of becoming NaN.
+**What a target looks like** (Figure below). For y = 103, two-hot puts the mass on 2 bins (0.64, 0.36); HL-Gauss
+with σ/ς = 0.75 spreads it over 4 (peak 0.45). Both have expectation y; they differ in how much the loss rewards
+predicting a *nearby* value. `python hl_gauss.py` tests both projections (row sums, exact two-hot mean, HL-Gauss
+symmetry and mean, clipping outside the range).
 
 **Runs.** 3 seeds × 2M steps from scratch, identical to the full method otherwise. Run by Marwan on an RTX 5070
 (171 min for the 3 seeds), and again independently by Fares on an RTX 4070 SUPER to check the result.
@@ -312,38 +294,26 @@ target is clearly worse. This reproduces claim C2.
 
 ## 7. Design variations
 
+### 7.1 Variation: a narrower Gaussian, σ/ς = 0.25 instead of 0.75
+
 *Owner: Almothana*
 
-**Mario-specific settings measured first: the value range.** HL-Gauss needs a fixed range [v_min, v_max] for the
-bins. The paper's [-10, 10] assumes clipped Atari rewards; Mario's training reward is not clipped. We read the
-reward code and measured the discounted returns (γ = 0.9) with `measure_returns.py` over 100k steps each
-(`results/value_range.txt`):
-
-| How Mario plays | Min | Median | Max |
-|---|---|---|---|
-| Random actions (like the start of training) | −49.2 | 39.5 | 115.3 |
-| `pretrained.pt` with 5% random actions (like the end of training) | −47.3 | 114.7 | 576.8 |
-
-- A step adds up 4 frames of progress and clock penalty (measured −31 to +12); a death costs up to −31; clearing a
-  stage adds +500.
-- We chose **[-60, 660]** with **101 bins** (width ≈ 7.1): it covers every measured return with margin, and the
-  maximum just before a flag is about 640.
-- Check during training: at most 0.007% of targets fell outside the range in any run, and 0% by the end.
-
-**Levels.** All training starts at 1-1 and continues into later stages as the agent progresses, as in the
-starter. No run ever got past 1-3, so world 2 was never seen in training, and 2-1 is our held-out stage.
+**First, the value range** (a change to adapt the method to Mario). HL-Gauss needs a fixed range for its bins, and
+the paper's [-10, 10] assumes clipped Atari rewards. We changed it to **[-60, 660]** because we measured Mario's
+discounted returns (γ = 0.9, `measure_returns.py`, 100k steps each): −49 to 115 under random play and −47 to 577
+under `pretrained.pt` with 5% random actions (`results/value_range.txt`). At most 0.007% of training targets
+fell outside it in any run. Training starts at 1-1; no run got past 1-3, so 2-1 is a true held-out stage.
 
 **Why σ.** σ is the one new hyperparameter HL-Gauss adds besides the range. The paper claims that a wide range
 of σ/ς works and always beats two-hot (§5.1.2, Fig. 13; claim C4). We test the narrow end, σ/ς = 0.25, against
 the paper's default 0.75. Everything else is unchanged (`--sigma-ratio 0.25`).
 
-**What it changes** (`results/figures/targets_sigma.png`, made by `plot_targets.py`). For a target y = 103:
+**What it changes** (`plot_targets.py`). For a target y = 103:
 - σ/ς = 0.75 spreads the mass over 4 bins (peak 0.45);
 - σ/ς = 0.25 puts it on 2 bins (0.70 and 0.30), almost exactly like two-hot.
 
-So at this width the Gaussian is narrower than a bin, and σ/ς = 0.25 behaves almost like the ablation. The
-predicted distributions show the same thing: mean entropy is about 1.3 nats for 0.75, 0.65 for 0.25 and 0.85 for
-two-hot.
+So at this width the Gaussian is narrower than a bin, and σ/ς = 0.25 behaves almost like the ablation (Figure in
+§5). The predicted entropy agrees: about 1.3 nats for 0.75, 0.65 for 0.25 and 0.85 for two-hot.
 
 **Runs.** 3 seeds × 2M steps from scratch. Run by Almothana on an RTX 5070 under WSL2 (286 min), and again
 independently by Fares on an RTX 4070 SUPER.
@@ -366,6 +336,39 @@ independently by Fares on an RTX 4070 SUPER.
 claim that a *wide* range of σ/ς works only partly holds: at 0.25 the Gaussian is so narrow that it is nearly
 two-hot. σ should be chosen relative to the bin width, and on Mario's wide range the default 0.75 is the safe
 choice.
+
+### 7.2 Variation: start Q near 0 instead of 253
+
+*Owner: Fares*
+
+**We changed the initial Q because we observed it starting at 253.** An untrained categorical network predicts an
+almost uniform distribution over the bins, so its expected Q is the middle of the range: 253 in our runs, while
+the baseline starts at 0 and real returns are mostly between −25 and 150. Early targets are therefore far too
+optimistic, and the HL-Gauss Q-value takes about 300k steps to fall to the baseline's level (`results/fig_q0.png`).
+We suspected this cost HL-Gauss its early learning, and listed it as one reason the baseline wins.
+
+**Change.** `--init-q 0` sets the output layer's bias to log p̂(0), the HL-Gauss target for a value of 0, so the
+untrained network's distribution sits on 0 (`init_output_bias` in `hlgauss_ddqn.py`). Nothing else changes:
+3 seeds × 2M steps, same settings.
+
+**Result.** The fix works on the Q-values: they start at about 6, like the baseline's, and rise with it. It does
+**not** help performance:
+
+| Run | Last 10 games (per seed) | All 40 games | Games reaching 1-3 (of 120) | Held-out 2-1, furthest x (greedy / ε = 0.05) |
+|---|---|---|---|---|
+| HL-Gauss (Q starts ≈ 253) | 1.30 (1.3, 1.2, 1.4) | 1.05 | 18 | 903 / 1024 |
+| HL-Gauss, Q starts ≈ 0 | 1.17 (1.3, 1.1, 1.1) | 1.00 | 10 | 910 / 875 |
+| Huber baseline | 1.73 (1.7, 1.7, 1.8) | 1.32 | 53 | pending |
+
+Over the first 10 evaluations (500k steps) it is marginally ahead (0.70 vs. 0.63 stages), and later it is
+slightly behind; both differences are within the seed spread. **So the optimistic start is not why the baseline
+wins**: we can rule it out as an explanation for claim C1 failing.
+
+---
+
+![Left: mean predicted Q over the first 500k steps. Right: stages cleared per evaluation game. Mean over 3 seeds, band = min to max.](../results/fig_q0.png)
+
+*Figure: Left: mean predicted Q over the first 500k steps. Right: stages cleared per evaluation game. Mean over 3 seeds, band = min to max.*
 
 ## 8. Contribution statement
 
@@ -392,7 +395,8 @@ training runs.
   fall in only a few of the 101 bins. A narrower range or symlog-scaled bins could help.
 - **Deterministic dynamics.** Mario is deterministic, and the paper itself is inconsistent about whether HL-Gauss
   beats MSE there (§5.2.1 vs. the Fig. 15 caption). Its advantage is clearest with noisy targets.
-- **Optimistic start.** Initial Q is about 253 vs. about 0 for the baseline, which costs the first ~300k steps.
+- **Not the optimistic start.** We tested this one: starting Q near 0 instead of 253 fixes the Q-values but not the
+  performance (1.17 vs. 1.30 stages; §7).
 
 **What does hold:** the paper's mechanism. Spreading the target over neighbouring bins helps: HL-Gauss beats
 two-hot, and wider smoothing beats narrower (σ/ς 0.75 > 0.25 > two-hot), in two independent sets of runs.
@@ -410,5 +414,4 @@ paper's claim that HL-Gauss beats two-hot transfers; the claim that it beats reg
 Natural next steps:
 - a larger network and longer training;
 - a narrower or symlog value range;
-- initialising the output bias so the starting Q is near 0.
 

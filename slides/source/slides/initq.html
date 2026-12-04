@@ -1,0 +1,10 @@
+<section id="initq">
+<p class="eyebrow">VARIATION · FARES</p>
+<h2>We saw Q start at 253, so we started it near 0: no gain</h2>
+<div class="figure">
+<img src="/_blob/fe702b436225175ad191c58451a95aa2" alt="Left: mean predicted Q over the first 500k steps; HL-Gauss starts at 253, the Q near 0 variant and the baseline start near 6 and all meet near 110 by 300k steps. Right: stages cleared over 2M steps; the baseline ends near 1.8, HL-Gauss near 1.2 and the Q near 0 variant near 1.2." style="width:1400px; height:440px; object-fit:contain; background:#FFFFFF; border-radius:12px;">
+</div>
+<p>Q now starts at ≈ 6, like the baseline’s. Stages cleared, last 10 games: <strong>1.17</strong> vs 1.30 for HL-Gauss, within the seed spread. So the optimistic start is <em>not</em> why the baseline wins.</p>
+<div class="foot"><p>--init-q 0 · hlgauss_ddqn.py init_output_bias · results/fig_q0.png</p><p class="pg"></p></div>
+<aside>Fares. An untrained categorical network predicts a nearly uniform distribution, so its Q is the middle of the range, 253, while real returns are mostly under 150. We set the output bias to the log of the HL-Gauss target for 0, so the untrained net predicts 0. It fixes the Q-values (left) but not the learning (right): marginally ahead in the first 500k steps, slightly behind at the end, both within noise. This rules out one of our explanations for why regression wins.</aside>
+</section>
