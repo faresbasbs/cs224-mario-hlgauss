@@ -185,7 +185,8 @@ deterministic, so a greedy agent plays the same game every time. We use three pr
 Nothing was chosen by looking at held-out results.
 
 **Runs compared:** 3 seeds × 2M steps each, identical settings apart from the value loss: the Huber baseline,
-HL-Gauss, the two-hot ablation and the σ/ς = 0.25 variation (both of the last two also replicated independently).
+HL-Gauss, the two-hot ablation and the σ/ς = 0.25 variation. The baseline, two-hot and σ/ς = 0.25 were also
+replicated independently on a second machine.
 
 ### 4.3 Results
 
@@ -201,22 +202,25 @@ HL-Gauss, the two-hot ablation and the σ/ς = 0.25 variation (both of the last 
 | Two-hot ablation | 0.80 | 0.87 (0.8, 0.8, 1.0) | 0 |
 | *Replication: σ/ς = 0.25* | 0.84 | 1.00 (1.1, 0.9, 1.0) | 2 |
 | *Replication: two-hot* | 0.85 | 0.90 (1.0, 0.7, 1.0) | 0 |
+| *Replication: baseline* | 1.20 | 1.47 (1.6, 1.7, 1.1) | 38 |
 
 - Every method learns to clear 1-1 by about 400k steps.
 - After about 0.9M steps the baseline pulls ahead and keeps improving. HL-Gauss improves more slowly, and two-hot
   and σ = 0.25 plateau at about one stage.
-- The seed ranges of the baseline and HL-Gauss do not overlap: the worst baseline seed scores 1.7, the best
-  HL-Gauss seed 1.4. The ranking baseline > HL-Gauss > σ 0.25 ≈ two-hot is the same in both independent sets of
-  ablation and variation runs.
+- In the first set the seed ranges of the baseline and HL-Gauss do not overlap (worst baseline seed 1.7, best
+  HL-Gauss seed 1.4). The baseline replication scores lower, 1.47, and one of its seeds (1.1) falls below every
+  HL-Gauss seed, so the gap is real but smaller than the first set suggests: 1.60 over all 6 baseline seeds vs.
+  1.30. The ranking baseline > HL-Gauss > σ 0.25 ≈ two-hot holds in both independent sets of runs.
 
-**Held-out stage 2-1** (`results/figures/heldout.png`). **No agent clears 2-1.** Furthest x:
+**Held-out stage 2-1** (`results/figures/heldout.png`). **No agent clears 2-1**, and the baseline's lead on world 1
+does not carry over: it gets no further than HL-Gauss. Furthest x:
 
 | Run | Greedy (3 games) | ε = 0.05 (30 games) |
 |---|---|---|
 | HL-Gauss | 903 ± 135 | 1024 |
 | two-hot (replication) | 689 | 912 |
 | σ/ς = 0.25 (replication) | 939 | 915 |
-| baseline | [pending Marwan's `final.pt`] | |
+| baseline (replication) | 705 ± 470 | 983 |
 
 **Every stage** (`results/fig_eval_stages.png`):
 - Every HL-Gauss and σ = 0.25 seed clears 1-1 when started there, and nothing else.
@@ -287,7 +291,7 @@ target is clearly worse. This reproduces claim C2.
 
 | Claim (paper) | Our test | Result | Verdict |
 |---|---|---|---|
-| C1: HL-Gauss beats regression for online DQN (Fig. 4) | Full method vs. Huber baseline, same budget, 3 seeds | 1.30 vs. **1.73** stages; baseline ahead from about 0.9M steps | **Not reproduced** |
+| C1: HL-Gauss beats regression for online DQN (Fig. 4) | Full method vs. Huber baseline, same budget, 3 seeds | 1.30 vs. **1.73** stages (replication: 1.47); baseline ahead from about 0.9M steps | **Not reproduced** |
 | C2: HL-Gauss beats two-hot (Fig. 4) | Ablation, two independent sets of 3 seeds | **1.30** vs. 0.87 and 0.90 | **Reproduced** |
 | C4: a wide range of σ/ς works and beats two-hot (§5.1.2, Fig. 13) | σ/ς = 0.25 vs. 0.75, two independent sets | 0.97 and 1.00 vs. **1.30**; barely above two-hot (0.87–0.90) | **Partly**: σ matters more than claimed |
 | C6: copes better with non-stationary targets (§5.2.3) | Indirect: targets shift when new stages are reached | Not separable from C1 in our budget | Not tested |
@@ -358,7 +362,7 @@ untrained network's distribution sits on 0 (`init_output_bias` in `hlgauss_ddqn.
 |---|---|---|---|---|
 | HL-Gauss (Q starts ≈ 253) | 1.30 (1.3, 1.2, 1.4) | 1.05 | 18 | 903 / 1024 |
 | HL-Gauss, Q starts ≈ 0 | 1.17 (1.3, 1.1, 1.1) | 1.00 | 10 | 910 / 875 |
-| Huber baseline | 1.73 (1.7, 1.7, 1.8) | 1.32 | 53 | pending |
+| Huber baseline | 1.73 (1.7, 1.7, 1.8) | 1.32 | 53 | 705 / 983 (replication) |
 
 Over the first 10 evaluations (500k steps) it is marginally ahead (0.70 vs. 0.63 stages), and later it is
 slightly behind; both differences are within the seed spread. **So the optimistic start is not why the baseline
@@ -377,7 +381,7 @@ training runs.
 
 | Member | Developed | Report / slides |
 |---|---|---|
-| **Fares** | Core method: `hlgauss_ddqn.py` (categorical Q-network, HL-Gauss Double DQN update, target clipping, `init_q`), `train_hlgauss.py`, the shared contract (`CONTRACT.md`). Full-method runs, independent replications of the ablation and variation, the Q ≈ 0 variation. All-stage evaluation (`evaluate.py`), figures (`plot_results.py`, `plot_targets.py`), game recordings (`record_games.py`). | Paper summary, why Mario, implementation; slides 1–3 |
+| **Fares** | Core method: `hlgauss_ddqn.py` (categorical Q-network, HL-Gauss Double DQN update, target clipping, `init_q`), `train_hlgauss.py`, the shared contract (`CONTRACT.md`). Full-method runs, independent replications of the baseline, the ablation and the variation, the Q ≈ 0 variation, the held-out 2-1 runs. All-stage evaluation (`evaluate.py`), figures (`plot_results.py`, `plot_targets.py`), game recordings (`record_games.py`). | Paper summary, why Mario, implementation; slides 1–3 |
 | **Marwan** | Baseline: `train_baseline.py` (Huber Double DQN sharing every setting with the method), the compute budget benchmark (`docs/compute_budget.md`). Baseline and two-hot ablation runs. | Baseline, compute; slides 4–5 |
 | **Abdulaziz** | Projection: `hl_gauss.py`, HL-Gauss and two-hot targets with their tests (`python hl_gauss.py`). Owner of the two-hot ablation. | Ablation; slide on the ablation |
 | **Almothana** | Value range: reward-code analysis and `measure_returns.py` (measured returns that set [−60, 660]). σ/ς = 0.25 variation runs. | Value range, design variation; slide on the variation |
@@ -404,8 +408,8 @@ two-hot, and wider smoothing beats narrower (σ/ς 0.75 > 0.25 > two-hot), in tw
 **Limitations:**
 - Only 3 seeds per configuration.
 - Evaluation games are deterministic single games.
-- The held-out evaluation uses only stage 2-1, and the baseline is missing from it until Marwan's checkpoints are
-  added.
+- The held-out evaluation uses only stage 2-1, and its baseline numbers come from the replication checkpoints.
+- The two baseline sets differ (1.73 vs. 1.47), so 3 seeds give only a rough estimate of the gap.
 - No hyperparameter tuning for either method: both use the starter's settings.
 
 **Conclusion.** On Super Mario with a 2M-step budget and the starter network, classification-based value learning
