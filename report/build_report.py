@@ -18,26 +18,26 @@ REPORT = ROOT / "report"
 TITLE = "Stop Regressing on Super Mario: HL-Gauss Classification for Double DQN"
 AUTHORS = "Fares, Marwan, Abdulaziz, Almothana, Alqaseem (CS224 project, December 2026)"
 
-# (file, heading starts with) in report order; the owner is shown under each heading.
+REPO = "https://github.com/faresbasbs/cs224-mario-hlgauss"
+
+# The 9 sections the project handout requires, in its order. Each is made of one or more parts:
+# (file, heading starts with). A section with several parts shows each part as a subsection.
 ORDER = [
-    ("fares", "Paper summary"),
-    ("marwan", "Baseline"),
-    ("fares", "Implementation"),
-    ("abdulaziz", "Ablation"),
-    ("almothana", "Variation"),
-    ("alqaseem", "Evaluation protocol"),
-    ("alqaseem", "Results"),
-    ("alqaseem", "Claims vs. reality"),
-    ("alqaseem", "Discussion and conclusion"),
-    ("marwan", "Compute and reproducibility"),
+    ("Paper summary", [("fares", "Paper summary")]),
+    ("Why this paper for Mario", [("fares", "Why this paper for Mario")]),
+    ("Implementation", [("fares", "Implementation")]),
+    ("Results vs. baseline", [("marwan", "Baseline"), ("alqaseem", "Evaluation protocol"),
+                              ("alqaseem", "Results")]),
+    ("Ablation", [("abdulaziz", "Ablation")]),
+    ("Claims vs. reality", [("alqaseem", "Claims vs. reality")]),
+    ("Design variations", [("almothana", "Variation")]),
+    ("Contribution statement", [("contributions", "Contribution statement")]),
+    ("Limitations and conclusions", [("alqaseem", "Discussion and conclusion")]),
 ]
 FIGURES = {
-    "Implementation": [("results/fig_q_mean.png", "Mean predicted Q during training. HL-Gauss starts in the middle "
-                        "of its range (about 253) and settles at the baseline's scale (about 110) after about 300k steps.")],
-    "Ablation": [("results/figures/targets_ablation.png", "The training target for y = 103 over the bins: two-hot "
-                  "vs. HL-Gauss with σ/ς = 0.75 (`plot_targets.py`).")],
-    "Variation": [("results/figures/targets_sigma.png", "The training target for y = 103 with σ/ς = 0.25 and 0.75. "
-                   "At 0.25 the Gaussian is narrower than a bin, so the target is almost two-hot.")],
+    "Ablation": [("results/figures/targets_all.png", "The training target for y = 103 over the bins: two-hot, "
+                  "HL-Gauss with σ/ς = 0.25 and with 0.75 (`plot_targets.py`). At 0.25 the Gaussian is narrower "
+                  "than a bin, so the target is almost two-hot.")],
     "Results": [("results/fig_stages_cleared.png", "Stages cleared per evaluation game (one game from 1-1 with 3 "
                  "lives every 50k steps), mean over 3 seeds with the min-max range."),
                 ("results/figures/heldout.png", "Furthest x on the held-out stage 2-1, per checkpoint.")],
@@ -45,8 +45,9 @@ FIGURES = {
 
 
 def sections(name):
-    """{heading without its number: body} for one owner's file."""
-    text = (REPORT / f"{name}_sections.md").read_text(encoding="utf-8")
+    """{heading without its number: body} for one file: report/<name>_sections.md or report/<name>.md."""
+    path = REPORT / f"{name}_sections.md"
+    text = (path if path.exists() else REPORT / f"{name}.md").read_text(encoding="utf-8")
     out = {}
     for part in re.split(r"^## ", text, flags=re.M)[1:]:
         head, _, body = part.partition("\n")
@@ -55,15 +56,23 @@ def sections(name):
 
 
 def assemble():
-    cache, md = {}, [f"# {TITLE}", "", f"*{AUTHORS}*", ""]
-    for i, (name, start) in enumerate(ORDER, 1):
-        secs = cache.setdefault(name, sections(name))
-        head = next((h for h in secs if h.startswith(start)), None)
-        if head is None:
-            raise SystemExit(f"report/{name}_sections.md has no '## ... {start}' section")
-        md += [f"## {i}. {head}", "", f"*Section owner: {name.capitalize()}*", "", secs[head], ""]
-        for path, cap in FIGURES.get(start, []):
-            md += [f"![{cap}](../{path})", "", f"*Figure: {cap}*", ""]
+    cache = {}
+    md = [f"# {TITLE}", "", f"*{AUTHORS}*", "",
+          f"**Code:** {REPO}. Its README lists the command that reproduces every run and figure.", ""]
+    for i, (title, parts) in enumerate(ORDER, 1):
+        md += [f"## {i}. {title}", ""]
+        for j, (name, start) in enumerate(parts, 1):
+            secs = cache.setdefault(name, sections(name))
+            head = next((h for h in secs if h.startswith(start)), None)
+            if head is None:
+                raise SystemExit(f"report/{name}*.md has no '## ... {start}' section")
+            if len(parts) > 1:
+                md += [f"### {i}.{j} {head}", ""]
+            if name != "contributions":
+                md += [f"*Owner: {name.capitalize()}*", ""]
+            md += [secs[head], ""]
+            for path, cap in FIGURES.get(start, []):
+                md += [f"![{cap}](../{path})", "", f"*Figure: {cap}*", ""]
     return "\n".join(md)
 
 
@@ -164,7 +173,10 @@ pre { background: #f6f6f6; padding: 8px; overflow-x: auto; } pre code { backgrou
 figure { margin: 10px 0 0; text-align: center; } figure img { max-width: 100%; max-height: 330px; }
 figure + p { text-align: center; font-size: 9pt; color: #444; margin-top: 2px; }
 ul, ol { margin: 4px 0 8px; padding-left: 22px; } li { margin: 2px 0; } p { margin: 6px 0; }
-@media print { body { margin: 0 auto; } h2 { break-after: avoid; } figure, table { break-inside: avoid; } }
+@page { size: A4; margin: 15mm 16mm; }
+@media print { body { margin: 0; padding: 0; max-width: none; font-size: 9.5pt; line-height: 1.35; }
+  h2 { break-after: avoid; font-size: 12.5pt; margin-top: 14px; } h3 { break-after: avoid; font-size: 10.5pt; margin: 10px 0 4px; }
+  figure, table { break-inside: avoid; } figure img { max-height: 250px; } table { font-size: 8.5pt; } }
 """
 
 

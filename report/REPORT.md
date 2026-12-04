@@ -2,9 +2,11 @@
 
 *Fares, Marwan, Abdulaziz, Almothana, Alqaseem (CS224 project, December 2026)*
 
+**Code:** https://github.com/faresbasbs/cs224-mario-hlgauss. Its README lists the command that reproduces every run and figure.
+
 ## 1. Paper summary
 
-*Section owner: Fares*
+*Owner: Fares*
 
 **Paper.** J. Farebrother et al., *Stop Regressing: Training Value Functions via Classification for Scalable
 Deep RL*, ICML 2024 (arXiv 2403.03950).
@@ -58,42 +60,29 @@ network size.
 - The text (§5.2.1) and the Figure 15 caption disagree about when HL-Gauss beats MSE, for stochastic vs.
   deterministic dynamics. This matters for Mario, which is deterministic.
 
-## 2. Baseline: Double DQN with the Huber loss
+## 2. Why this paper for Mario
 
-*Section owner: Marwan*
+*Owner: Fares*
 
-**What it is.** The course's Double DQN (`ddqn.py`), unchanged. The network is the same CNN as the method's: 3
-convolutional layers, the one-hot previous action, a 512-unit hidden layer, and 8 outputs, one Q-value per action.
-It regresses Q(s, a) onto the Double DQN target y = r + γ(1 − d) Q_target(s', argmax_a' Q_online(s', a')) with the
-Huber loss.
+HL-Gauss changes *how the value function is learned*, so it targets Mario's value-learning problems rather than
+exploration:
+- **Reward scale and rare large rewards.** Mario's training reward is not clipped. Most steps are worth between
+  −31 and +12, but clearing a stage is worth +500. Discounted returns run from about −49 to 577. Under a squared
+  or Huber loss, the rare flag transitions produce errors 50× larger than everything else and dominate the
+  gradients. Cross-entropy over bins is bounded per sample, whatever the size of the target, which is exactly
+  the scale-invariance the paper argues for.
+- **Non-stationary targets.** Every time the agent reaches a new part of a stage, the returns it bootstraps
+  from change. The paper claims classification is more robust to such moving targets (C6).
+- **Sample efficiency.** We have a fixed 2M-step budget. The paper reports that HL-Gauss learns faster than
+  regression on Atari at the same number of frames (C1), which is the claim we can test most directly.
 
-**Why it is a fair comparison.**
-- `train_baseline.py` imports its settings from `train_hlgauss.py`: γ, learning rate, batch, buffer, target sync,
-  ε schedule, gradient clipping, start stage, evaluation schedule and logging. So the two cannot drift apart. The
-  only difference is the agent: `DDQNAgent` with the Huber loss vs. `HLGaussDDQNAgent` with cross-entropy.
-- Both start **from random weights** with ε = 1.0. The course's `train.py` continues from `pretrained.pt`, which
-  would give the baseline a 1M-step head start, so we did not use it.
-- Same budget (2M environment steps), same seeds (0, 1, 2), same logs (`train_metrics.csv` every 10k steps,
-  `eval.csv` every 50k steps).
+It does **not** target sparse rewards or exploration: the shaped x-progress reward is dense, and the ε-greedy
+exploration is unchanged. It is also a cheap change to the course's Double DQN: only the output layer and the
+loss differ, so a baseline comparison isolates the paper's contribution.
 
-**Results** (`results/baseline.md`, `results/training/baseline_seed*`).
+## 3. Implementation
 
-| Seed | `verify.py` on final model: stages | Score | Average stages, last 10 evaluation games | Evaluation games reaching 1-3 |
-|---|---|---|---|---|
-| 0 | 1 | 22,400 | 1.7 | 15 of 40 |
-| 1 | 2 | 39,450 | 1.7 | 18 of 40 |
-| 2 | 2 | 36,600 | 1.8 | 20 of 40 |
-
-- On average the baseline clears **1.73 stages** over the last 10 evaluation games and 1.32 over all 40. No seed
-  cleared 1-3.
-- Single games vary a lot: seed 0's final model clears only 1 stage, but its last-10 average matches seed 1's. We
-  therefore compare methods on averages, not on single final games.
-- Its mean Q rises from 0 to about 115 and stays there (`results/fig_q_mean.png`). The Huber loss falls from about 3.2
-  at 100k steps to about 1.4 (`results/figures/train_metrics.png`).
-
-## 3. Implementation (core method)
-
-*Section owner: Fares*
+*Owner: Fares*
 
 **What changes relative to the baseline.** Only the value representation and the loss. The baseline is the
 course's Double DQN with the Huber loss (`ddqn.py`). Our method is `hlgauss_ddqn.py` with the projection from
@@ -151,35 +140,116 @@ the same as the baseline's.
 **Training reward.** We use the course's shaped training reward for every method: x-progress, time penalty, −25 on
 death, +500 per stage, and the stall kill after 15 steps without progress. All evaluation uses the unshaped game.
 
-**Observation: optimistic initial values** (`results/fig_q_mean.png`).
-- An untrained network predicts an almost uniform distribution, so its Q-value is the middle of the range: about
-  300. We measured 253.
-- The baseline starts at 0, while real values are mostly between −25 and 150. So early HL-Gauss targets are far
-  too optimistic.
-- In the runs, the mean Q falls to about 82 by 60k steps, then settles at about 110 from about 300k steps on,
-  identically for every seed. After that it matches the baseline's value scale. The optimism therefore costs
-  only the first few percent of training.
-
-**Cost.** One update takes 10.1 ms vs. 8.7 ms for the baseline (batch 32, CPU), about 17% more. On the GPU, 3 seeds of 2M steps
-in parallel took 2.6 h (RTX 5070) to 5.3 h (RTX 4070 SUPER).
-
-**Diagnostics** logged every 10k steps: cross-entropy loss, mean predicted Q, mean target y, entropy of the predicted
-distribution, and the fraction of clipped targets (`results/figures/train_metrics.png`).
-
-**Code and reproducibility.**
-- `python hlgauss_ddqn.py` runs 4 sanity checks: shapes, expected Q, a learning step, and a checkpoint round trip.
-- `python train_hlgauss.py --seed N` reproduces a run; flags cover the ablation and the variations.
-- Our runs: commit `2bbbb7c`, RTX 4070 SUPER under WSL2.
+**Cost and checks.** One update costs about 17% more than the baseline's on the CPU (10.1 vs. 8.7 ms) and almost
+nothing extra on the GPU. Every 10k steps we log the cross-entropy, mean predicted Q, mean target, the predicted
+entropy and the fraction of clipped targets. `python hlgauss_ddqn.py` runs sanity checks (shapes, expected Q, a
+learning step, a checkpoint round trip, `init_q`); `python train_hlgauss.py --seed N` reproduces a run.
 
 ---
 
-![Mean predicted Q during training. HL-Gauss starts in the middle of its range (about 253) and settles at the baseline's scale (about 110) after about 300k steps.](../results/fig_q_mean.png)
+## 4. Results vs. baseline
 
-*Figure: Mean predicted Q during training. HL-Gauss starts in the middle of its range (about 253) and settles at the baseline's scale (about 110) after about 300k steps.*
+### 4.1 Baseline: Double DQN with the Huber loss
 
-## 4. Ablation: remove the Gaussian smoothing (two-hot)
+*Owner: Marwan*
 
-*Section owner: Abdulaziz*
+**What it is.** The course's Double DQN (`ddqn.py`), unchanged. The network is the same CNN as the method's: 3
+convolutional layers, the one-hot previous action, a 512-unit hidden layer, and 8 outputs, one Q-value per action.
+It regresses Q(s, a) onto the Double DQN target y = r + γ(1 − d) Q_target(s', argmax_a' Q_online(s', a')) with the
+Huber loss.
+
+**Why it is a fair comparison.**
+- `train_baseline.py` imports its settings from `train_hlgauss.py`: γ, learning rate, batch, buffer, target sync,
+  ε schedule, gradient clipping, start stage, evaluation schedule and logging. So the two cannot drift apart. The
+  only difference is the agent: `DDQNAgent` with the Huber loss vs. `HLGaussDDQNAgent` with cross-entropy.
+- Both start **from random weights** with ε = 1.0. The course's `train.py` continues from `pretrained.pt`, which
+  would give the baseline a 1M-step head start, so we did not use it.
+- Same budget (2M environment steps), same seeds (0, 1, 2), same logs (`train_metrics.csv` every 10k steps,
+  `eval.csv` every 50k steps).
+
+**Results** (`results/baseline.md`). The baseline clears **1.73 stages** on average over the last 10 evaluation
+games (seeds: 1.7, 1.7, 1.8) and 1.32 over all 40; in `verify.py`, the final models of seeds 1 and 2 clear 2
+stages. Single games vary a lot, so we compare methods on averages, not single final games. Its mean Q rises from
+0 to about 115 and stays there.
+
+### 4.2 Evaluation protocol
+
+*Owner: Alqaseem*
+
+All evaluation uses the **unshaped** game (no +500 bonus, no stall kill) and the **greedy** policy. The emulator is
+deterministic, so a greedy agent plays the same game every time. We use three protocols:
+
+1. **Learning curves.** During training, one game from 1-1 with 3 lives every 50k steps, the same game `verify.py`
+   plays (40 games per run). We report the average stages cleared over all 40 games and over the last 10, per
+   seed and then averaged over the 3 seeds.
+2. **Held-out stage 2-1** (`eval_heldout.py`). No training run ever got past 1-3, so world 2 is never seen in
+   training; the script checks this against each run's `eval.csv`. Per checkpoint: 1 greedy game plus 10 games
+   with 5% random actions (ε = 0.05, seeded), each with 3 lives until the stage is cleared or the game is over.
+   Metrics: cleared or not, and furthest x.
+3. **Every stage** (`evaluate.py`). One greedy game starting at each of the 32 stages, ending at the flag or the
+   first death. Completion and x-distance, split into seen (world 1) and held-out (worlds 2-8).
+
+**No checkpoint selection.** Every number comes from `final.pt` at 2M steps or from the fixed evaluation schedule.
+Nothing was chosen by looking at held-out results.
+
+**Runs compared:** 3 seeds × 2M steps each, identical settings apart from the value loss: the Huber baseline,
+HL-Gauss, the two-hot ablation and the σ/ς = 0.25 variation (both of the last two also replicated independently).
+
+### 4.3 Results
+
+*Owner: Alqaseem*
+
+**Learning curves** (`results/fig_stages_cleared.png`, `results/figures/eval_curves.png`):
+
+| Run | Stages cleared, all 40 games | Last 10 games: mean (per seed) | Games reaching 1-3 (of 120) |
+|---|---|---|---|
+| Huber DDQN baseline | 1.32 | **1.73** (1.7, 1.7, 1.8) | 53 |
+| HL-Gauss (σ/ς = 0.75) | 1.05 | 1.30 (1.3, 1.2, 1.4) | 18 |
+| HL-Gauss, σ/ς = 0.25 | 0.88 | 0.97 (1.0, 0.9, 1.0) | 3 |
+| Two-hot ablation | 0.80 | 0.87 (0.8, 0.8, 1.0) | 0 |
+| *Replication: σ/ς = 0.25* | 0.84 | 1.00 (1.1, 0.9, 1.0) | 2 |
+| *Replication: two-hot* | 0.85 | 0.90 (1.0, 0.7, 1.0) | 0 |
+
+- Every method learns to clear 1-1 by about 400k steps.
+- After about 0.9M steps the baseline pulls ahead and keeps improving. HL-Gauss improves more slowly, and two-hot
+  and σ = 0.25 plateau at about one stage.
+- The seed ranges of the baseline and HL-Gauss do not overlap: the worst baseline seed scores 1.7, the best
+  HL-Gauss seed 1.4. The ranking baseline > HL-Gauss > σ 0.25 ≈ two-hot is the same in both independent sets of
+  ablation and variation runs.
+
+**Held-out stage 2-1** (`results/figures/heldout.png`). **No agent clears 2-1.** Furthest x:
+
+| Run | Greedy (3 games) | ε = 0.05 (30 games) |
+|---|---|---|
+| HL-Gauss | 903 ± 135 | 1024 |
+| two-hot (replication) | 689 | 912 |
+| σ/ς = 0.25 (replication) | 939 | 915 |
+| baseline | [pending Marwan's `final.pt`] | |
+
+**Every stage** (`results/fig_eval_stages.png`):
+- Every HL-Gauss and σ = 0.25 seed clears 1-1 when started there, and nothing else.
+- Mean x-distance on world 1 is about 1260–1360 for HL-Gauss and σ = 0.25, and 991 for two-hot, where only one
+  seed clears 1-1. On worlds 2-8 it is about 430–450 for all three.
+- So no agent generalises beyond the stages it practised.
+
+**Training diagnostics** (`results/figures/train_metrics.png`):
+- Clipped targets stayed below 0.007% in every run, so the value range [-60, 660] is wide enough.
+- HL-Gauss starts at Q ≈ 253, the middle of the range. After about 300k steps it settles at about 110, the
+  baseline's scale.
+- Wider smoothing gives higher predicted entropy: about 1.3 nats for σ/ς = 0.75, 0.65 for 0.25 and 0.85 for
+  two-hot.
+
+![Stages cleared per evaluation game (one game from 1-1 with 3 lives every 50k steps), mean over 3 seeds with the min-max range.](../results/fig_stages_cleared.png)
+
+*Figure: Stages cleared per evaluation game (one game from 1-1 with 3 lives every 50k steps), mean over 3 seeds with the min-max range.*
+
+![Furthest x on the held-out stage 2-1, per checkpoint.](../results/figures/heldout.png)
+
+*Figure: Furthest x on the held-out stage 2-1, per checkpoint.*
+
+## 5. Ablation
+
+*Owner: Abdulaziz*
 
 **What we removed.** HL-Gauss turns a scalar target y into a distribution over the bins by smoothing it with a
 Gaussian. The ablation keeps everything else (network, bins, range, cross-entropy loss, Double DQN target, all
@@ -225,13 +295,24 @@ y, HL-Gauss peaks on y, is symmetric and keeps its mean near y, and targets outs
 **Conclusion.** The Gaussian smoothing is the part of HL-Gauss that matters: classification with an unsmoothed
 target is clearly worse. This reproduces claim C2.
 
-![The training target for y = 103 over the bins: two-hot vs. HL-Gauss with σ/ς = 0.75 (`plot_targets.py`).](../results/figures/targets_ablation.png)
+![The training target for y = 103 over the bins: two-hot, HL-Gauss with σ/ς = 0.25 and with 0.75 (`plot_targets.py`). At 0.25 the Gaussian is narrower than a bin, so the target is almost two-hot.](../results/figures/targets_all.png)
 
-*Figure: The training target for y = 103 over the bins: two-hot vs. HL-Gauss with σ/ς = 0.75 (`plot_targets.py`).*
+*Figure: The training target for y = 103 over the bins: two-hot, HL-Gauss with σ/ς = 0.25 and with 0.75 (`plot_targets.py`). At 0.25 the Gaussian is narrower than a bin, so the target is almost two-hot.*
 
-## 5. Variation: a narrower Gaussian, σ/ς = 0.25 instead of 0.75
+## 6. Claims vs. reality
 
-*Section owner: Almothana*
+*Owner: Alqaseem*
+
+| Claim (paper) | Our test | Result | Verdict |
+|---|---|---|---|
+| C1: HL-Gauss beats regression for online DQN (Fig. 4) | Full method vs. Huber baseline, same budget, 3 seeds | 1.30 vs. **1.73** stages; baseline ahead from about 0.9M steps | **Not reproduced** |
+| C2: HL-Gauss beats two-hot (Fig. 4) | Ablation, two independent sets of 3 seeds | **1.30** vs. 0.87 and 0.90 | **Reproduced** |
+| C4: a wide range of σ/ς works and beats two-hot (§5.1.2, Fig. 13) | σ/ς = 0.25 vs. 0.75, two independent sets | 0.97 and 1.00 vs. **1.30**; barely above two-hot (0.87–0.90) | **Partly**: σ matters more than claimed |
+| C6: copes better with non-stationary targets (§5.2.3) | Indirect: targets shift when new stages are reached | Not separable from C1 in our budget | Not tested |
+
+## 7. Design variations
+
+*Owner: Almothana*
 
 **Mario-specific settings measured first: the value range.** HL-Gauss needs a fixed range [v_min, v_max] for the
 bins. The paper's [-10, 10] assumes clipped Atari rewards; Mario's training reward is not clipped. We read the
@@ -286,102 +367,22 @@ claim that a *wide* range of σ/ς works only partly holds: at 0.25 the Gaussian
 two-hot. σ should be chosen relative to the bin width, and on Mario's wide range the default 0.75 is the safe
 choice.
 
-![The training target for y = 103 with σ/ς = 0.25 and 0.75. At 0.25 the Gaussian is narrower than a bin, so the target is almost two-hot.](../results/figures/targets_sigma.png)
+## 8. Contribution statement
 
-*Figure: The training target for y = 103 with σ/ς = 0.25 and 0.75. At 0.25 the Gaussian is narrower than a bin, so the target is almost two-hot.*
+Each of us explains our own part in the TA interview. Code is in the repository; "runs" means the 3 × 2M-step
+training runs.
 
-## 6. Evaluation protocol
-
-*Section owner: Alqaseem*
-
-All evaluation uses the **unshaped** game (no +500 bonus, no stall kill) and the **greedy** policy. The emulator is
-deterministic, so a greedy agent plays the same game every time. We use three protocols:
-
-1. **Learning curves.** During training, one game from 1-1 with 3 lives every 50k steps, the same game `verify.py`
-   plays (40 games per run). We report the average stages cleared over all 40 games and over the last 10, per
-   seed and then averaged over the 3 seeds.
-2. **Held-out stage 2-1** (`eval_heldout.py`). No training run ever got past 1-3, so world 2 is never seen in
-   training; the script checks this against each run's `eval.csv`. Per checkpoint: 1 greedy game plus 10 games
-   with 5% random actions (ε = 0.05, seeded), each with 3 lives until the stage is cleared or the game is over.
-   Metrics: cleared or not, and furthest x.
-3. **Every stage** (`evaluate.py`). One greedy game starting at each of the 32 stages, ending at the flag or the
-   first death. Completion and x-distance, split into seen (world 1) and held-out (worlds 2-8).
-
-**No checkpoint selection.** Every number comes from `final.pt` at 2M steps or from the fixed evaluation schedule.
-Nothing was chosen by looking at held-out results.
-
-**Runs compared** (3 seeds each, 2M steps, identical settings apart from the value loss):
-- Huber DDQN baseline (Marwan)
-- HL-Gauss full method (Fares)
-- two-hot ablation (Marwan; replicated by Fares)
-- HL-Gauss with σ/ς = 0.25 (Almothana; replicated by Fares)
-
-## 7. Results
-
-*Section owner: Alqaseem*
-
-**Learning curves** (`results/fig_stages_cleared.png`, `results/figures/eval_curves.png`):
-
-| Run | Stages cleared, all 40 games | Last 10 games: mean (per seed) | Games reaching 1-3 (of 120) |
-|---|---|---|---|
-| Huber DDQN baseline | 1.32 | **1.73** (1.7, 1.7, 1.8) | 53 |
-| HL-Gauss (σ/ς = 0.75) | 1.05 | 1.30 (1.3, 1.2, 1.4) | 18 |
-| HL-Gauss, σ/ς = 0.25 | 0.88 | 0.97 (1.0, 0.9, 1.0) | 3 |
-| Two-hot ablation | 0.80 | 0.87 (0.8, 0.8, 1.0) | 0 |
-| *Replication: σ/ς = 0.25* | 0.84 | 1.00 (1.1, 0.9, 1.0) | 2 |
-| *Replication: two-hot* | 0.85 | 0.90 (1.0, 0.7, 1.0) | 0 |
-
-- Every method learns to clear 1-1 by about 400k steps.
-- After about 0.9M steps the baseline pulls ahead and keeps improving. HL-Gauss improves more slowly, and two-hot
-  and σ = 0.25 plateau at about one stage.
-- The seed ranges of the baseline and HL-Gauss do not overlap: the worst baseline seed scores 1.7, the best
-  HL-Gauss seed 1.4. The ranking baseline > HL-Gauss > σ 0.25 ≈ two-hot is the same in both independent sets of
-  ablation and variation runs.
-
-**Held-out stage 2-1** (`results/figures/heldout.png`). **No agent clears 2-1.** Furthest x:
-
-| Run | Greedy (3 games) | ε = 0.05 (30 games) |
+| Member | Developed | Report / slides |
 |---|---|---|
-| HL-Gauss | 903 ± 135 | 1024 |
-| two-hot (replication) | 689 | 912 |
-| σ/ς = 0.25 (replication) | 939 | 915 |
-| baseline | [pending Marwan's `final.pt`] | |
+| **Fares** | Core method: `hlgauss_ddqn.py` (categorical Q-network, HL-Gauss Double DQN update, target clipping, `init_q`), `train_hlgauss.py`, the shared contract (`CONTRACT.md`). Full-method runs, independent replications of the ablation and variation, the Q ≈ 0 variation. All-stage evaluation (`evaluate.py`), figures (`plot_results.py`, `plot_targets.py`), game recordings (`record_games.py`). | Paper summary, why Mario, implementation; slides 1–3 |
+| **Marwan** | Baseline: `train_baseline.py` (Huber Double DQN sharing every setting with the method), the compute budget benchmark (`docs/compute_budget.md`). Baseline and two-hot ablation runs. | Baseline, compute; slides 4–5 |
+| **Abdulaziz** | Projection: `hl_gauss.py`, HL-Gauss and two-hot targets with their tests (`python hl_gauss.py`). Owner of the two-hot ablation. | Ablation; slide on the ablation |
+| **Almothana** | Value range: reward-code analysis and `measure_returns.py` (measured returns that set [−60, 660]). σ/ς = 0.25 variation runs. | Value range, design variation; slide on the variation |
+| **Alqaseem** | Held-out protocol and `eval_heldout.py` (stage 2-1, greedy + ε = 0.05), `plot_report.py` (report figures, summary table). | Evaluation, results, claims vs. reality, discussion; report and slide assembly |
 
-**Every stage** (`results/fig_eval_stages.png`):
-- Every HL-Gauss and σ = 0.25 seed clears 1-1 when started there, and nothing else.
-- Mean x-distance on world 1 is about 1260–1360 for HL-Gauss and σ = 0.25, and 991 for two-hot, where only one
-  seed clears 1-1. On worlds 2-8 it is about 430–450 for all three.
-- So no agent generalises beyond the stages it practised.
+## 9. Limitations and conclusions
 
-**Training diagnostics** (`results/figures/train_metrics.png`):
-- Clipped targets stayed below 0.007% in every run, so the value range [-60, 660] is wide enough.
-- HL-Gauss starts at Q ≈ 253, the middle of the range. After about 300k steps it settles at about 110, the
-  baseline's scale.
-- Wider smoothing gives higher predicted entropy: about 1.3 nats for σ/ς = 0.75, 0.65 for 0.25 and 0.85 for
-  two-hot.
-
-![Stages cleared per evaluation game (one game from 1-1 with 3 lives every 50k steps), mean over 3 seeds with the min-max range.](../results/fig_stages_cleared.png)
-
-*Figure: Stages cleared per evaluation game (one game from 1-1 with 3 lives every 50k steps), mean over 3 seeds with the min-max range.*
-
-![Furthest x on the held-out stage 2-1, per checkpoint.](../results/figures/heldout.png)
-
-*Figure: Furthest x on the held-out stage 2-1, per checkpoint.*
-
-## 8. Claims vs. reality
-
-*Section owner: Alqaseem*
-
-| Claim (paper) | Our test | Result | Verdict |
-|---|---|---|---|
-| C1: HL-Gauss beats regression for online DQN (Fig. 4) | Full method vs. Huber baseline, same budget, 3 seeds | 1.30 vs. **1.73** stages; baseline ahead from about 0.9M steps | **Not reproduced** |
-| C2: HL-Gauss beats two-hot (Fig. 4) | Ablation, two independent sets of 3 seeds | **1.30** vs. 0.87 and 0.90 | **Reproduced** |
-| C4: a wide range of σ/ς works and beats two-hot (§5.1.2, Fig. 13) | σ/ς = 0.25 vs. 0.75, two independent sets | 0.97 and 1.00 vs. **1.30**; barely above two-hot (0.87–0.90) | **Partly**: σ matters more than claimed |
-| C6: copes better with non-stationary targets (§5.2.3) | Indirect: targets shift when new stages are reached | Not separable from C1 in our budget | Not tested |
-
-## 9. Discussion and conclusion
-
-*Section owner: Alqaseem*
+*Owner: Alqaseem*
 
 **Why C1 may fail here:**
 - **Budget.** We train 2M steps; the paper trains 200M frames, about 25× longer. Its gains grow over training.
@@ -410,57 +411,4 @@ Natural next steps:
 - a larger network and longer training;
 - a narrower or symlog value range;
 - initialising the output bias so the starting Q is near 0.
-
-## 10. Compute and reproducibility
-
-*Section owner: Marwan*
-
-**Budget: 2M environment steps per run, every run, from scratch.**
-- The starter's `pretrained.pt` trained for 1M steps and clears 2 stages, so 2M gives the agents room to
-  differ.
-- ε reaches 0.05 after ln(0.05)/ln(0.99999) ≈ 300k steps, 15% of the budget, so the starter's ε schedule
-  stays as it is.
-- On the RTX 5070 all 12 runs (4 configurations × 3 seeds) fit in about 9 h, which left room for a full rerun.
-
-**Throughput** (RTX 5070, `train_hlgauss.py` learning loop, ε pinned at 0.05):
-
-| Runs at once | Steps/s per run (baseline / classification) | Steps/s total |
-|---|---|---|
-| 1 | 258 / 236 | — |
-| 3 | 214 / 206 | 633 |
-| 8 | 101 / 101 | 806 |
-| 12 | 71 / 70 | 849 |
-
-The GPU saturates at about 800–850 steps/s. The classification head costs almost nothing on the GPU, though it is
-about 17% slower per update on the CPU.
-
-**Where each run was trained** (3 seeds in parallel each time):
-
-| Runs | Machine | Wall-clock for 3 × 2M steps |
-|---|---|---|
-| Baseline | RTX 5070 (Marwan) | 157 min |
-| Two-hot ablation | RTX 5070 (Marwan) | 171 min |
-| σ/ς = 0.25 variation | RTX 5070 (Almothana, WSL2) | 286 min |
-| HL-Gauss full method | RTX 4070 SUPER (Fares, WSL2) | 315 min |
-| Replications (two-hot, σ 0.25) | RTX 4070 SUPER (Fares, WSL2), 6 runs at once | about 8 h 20 min |
-
-We compare runs at equal environment steps, not equal wall-clock time, so the machine does not affect the
-results.
-
-**Software:**
-- Python 3.13, torch 2.14.1 (cu130 on the RTX 5070, which cannot use cu126; cu126 elsewhere), numpy 2.3.5
-- the course build of nes-py 9.0.1+cs224f26.4, gymnasium 1.4.0
-
-**To reproduce a run:**
-
-    python train_baseline.py --seed N --name baseline                 # baseline
-    python train_hlgauss.py  --seed N                                 # full method
-    python train_hlgauss.py  --seed N --projection two_hot            # ablation
-    python train_hlgauss.py  --seed N --sigma-ratio 0.25 --name sigma025   # variation
-
-**Practical lessons:**
-- A killed run cannot resume, so a sleep or reboot loses the whole run. We kept the machines awake during
-  training.
-- Under WSL2 the per-update copy of the logged metrics from GPU to CPU slows a run down. That is why Almothana's
-  runs were slower than Marwan's on the same GPU model.
 

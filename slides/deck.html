@@ -148,6 +148,18 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 <div class="foot"><p>Farebrother et al., “Stop Regressing”, ICML 2024</p><p class="pg"></p></div>
 <aside>Fares. Walk left to right. The only new parts are steps 3 and 4: the network still picks actions by Q, and Q is just the expected value of the predicted distribution. Two-hot is the same idea but puts the target on only the two neighbouring bins, without smoothing; that is our ablation.</aside>
 </section>
+<section id="challenges">
+<p class="eyebrow">WHY THIS PAPER FOR MARIO · FARES</p>
+<h2>The Mario challenge it targets: learning values from wild rewards</h2>
+<div class="grid2">
+<div class="card in" style="--i:0"><h3>Rewards on very different scales</h3><p class="txt">Most steps are worth −31 to +12, but a flag is +500. Under a squared or Huber loss the rare flags dominate. Cross-entropy is bounded per sample.</p></div>
+<div class="card in" style="--i:1"><h3>Moving targets</h3><p class="txt">Each new part of a stage changes the returns the agent bootstraps from. The paper claims classification copes better (C6).</p></div>
+<div class="card in" style="--i:2"><h3>Sample efficiency</h3><p class="txt">A fixed 2M-step budget. The paper says HL-Gauss learns faster than regression at equal frames (C1): the claim we test.</p></div>
+<div class="card in" style="--i:3"><h3>Not exploration or sparse reward</h3><p class="txt">The shaped x-progress reward is dense, and ε-greedy is unchanged. Only the output layer and the loss differ from the baseline.</p></div>
+</div>
+<div class="foot"><p>results/value_range.txt · report §2</p><p class="pg"></p></div>
+<aside>Fares. HL-Gauss is about how the value function is learned, so it targets value-learning problems, not exploration. Mario's unclipped reward is the clearest fit: returns run from about −49 to 577, and a single flag transition gives an error 50 times larger than a normal step. The claim we can test most directly within our budget is C1, faster learning than regression.</aside>
+</section>
 <section id="mario">
 <p class="eyebrow">OUR IMPLEMENTATION · FARES</p>
 <h2>What we changed for Mario</h2>
@@ -205,6 +217,67 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 <div class="foot"><p>docs/compute_budget.md</p><p class="pg"></p></div>
 <aside>Marwan. On the GPU the classification head costs almost nothing (206 vs 214 steps/s per run with 3 at once). On the CPU one update is about 17% slower. Why 2M: it fit all 12 main runs in about 9 hours on one GPU, with room for a rerun.</aside>
 </section>
+<section id="protocol">
+<p class="eyebrow">EVALUATION · ALQASEEM</p>
+<h2>Three ways we measure an agent</h2>
+<div class="grid3">
+<div class="card in" style="--i:0"><p class="step">LEARNING CURVES</p><h3>From 1-1, every 50k steps</h3><p class="txt">One game with 3 lives, the same game verify.py plays: 40 games per run. We report stages cleared.</p></div>
+<div class="card in" style="--i:1"><p class="step">HELD-OUT</p><h3>Stage 2-1, never seen</h3><p class="txt">No run got past 1-3 in training. 1 greedy + 10 games at ε = 0.05 per checkpoint, 3 lives.</p></div>
+<div class="card in" style="--i:2"><p class="step">EVERY STAGE</p><h3>All 32 stages</h3><p class="txt">One greedy game starting at each stage, until the first death: completion and x-distance.</p></div>
+</div>
+<p>Unshaped game, greedy policy, final checkpoint at 2M steps. <b style="color:#1B2333;">No checkpoint was picked by looking at held-out results.</b></p>
+<div class="foot"><p>eval_heldout.py · evaluate.py</p><p class="pg"></p></div>
+<aside>Alqaseem. The emulator is deterministic, so a greedy agent replays the same game; that is why the held-out protocol adds 10 games with 5% random actions. We also checked each run's evaluation log to confirm world 2 was never reached in training.</aside>
+</section>
+<section id="curves">
+<p class="eyebrow">RESULTS · ALQASEEM</p>
+<h2>The baseline pulls ahead after ~0.9M steps</h2>
+<div class="figure">
+<img src="../results/fig_stages_cleared.png" alt="Stages cleared per evaluation game over 2M steps for four methods, mean over 3 seeds with min-max bands. Huber DDQN ends near 1.8, HL-Gauss near 1.2, sigma 0.25 near 1.0, two-hot near 0.87." style="width:1166px; height:600px; object-fit:contain; background:#FFFFFF; border-radius:12px;">
+</div>
+<div class="foot"><p>Mean over 3 seeds, band = min to max · results/fig_stages_cleared.png</p><p class="pg"></p></div>
+<aside>Alqaseem. Everyone clears 1-1 by about 400k steps. Then the Huber baseline keeps improving, reaching 1-3 more and more often, while HL-Gauss stays around 1.2 to 1.4 and two-hot and sigma 0.25 plateau at about one stage.</aside>
+</section>
+<section id="scoreboard">
+<p class="eyebrow">RESULTS · ALQASEEM</p>
+<h2>Scoreboard: baseline &gt; HL-Gauss &gt; σ 0.25 ≈ two-hot</h2>
+<table class="score">
+<tr><th style="width:40%; text-align:left;">Run (3 seeds × 2M steps)</th><th style="width:20%; text-align:right;">Last 10 games</th><th style="width:20%; text-align:right;">All 40 games</th><th style="width:20%; text-align:right;">Reached 1-3</th></tr>
+<tr><td>Huber DDQN baseline</td><td style="text-align:right;">1.73</td><td style="text-align:right;">1.32</td><td style="text-align:right;">53 of 120</td></tr>
+<tr><td>HL-Gauss, σ/ς = 0.75 (ours)</td><td style="text-align:right;">1.30</td><td style="text-align:right;">1.05</td><td style="text-align:right;">18 of 120</td></tr>
+<tr><td>HL-Gauss, σ/ς = 0.25</td><td style="text-align:right;">0.97</td><td style="text-align:right;">0.88</td><td style="text-align:right;">3 of 120</td></tr>
+<tr><td>Two-hot ablation</td><td style="text-align:right;">0.87</td><td style="text-align:right;">0.80</td><td style="text-align:right;">0 of 120</td></tr>
+</table>
+<p>Stages cleared per game, averaged over seeds. The seed ranges don’t overlap: the worst baseline seed scores 1.7, the best HL-Gauss seed 1.4. Independent replications of two-hot (0.90) and σ 0.25 (1.00) agree.</p>
+<div class="foot"><p>results/training/*/eval.csv</p><p class="pg"></p></div>
+<aside>Alqaseem. Read the order aloud, then the robustness point: the gap between baseline and HL-Gauss is larger than the seed spread, and the ordering repeated in two independent sets of runs on different machines.</aside>
+</section>
+<section id="claims">
+<p class="eyebrow">CLAIMS VS. REALITY · ALQASEEM</p>
+<h2>One claim fails, one holds, one partly holds</h2>
+<table class="score">
+<tr><th style="width:34%; text-align:left;">Paper’s claim</th><th style="width:40%; text-align:left;">What we measured</th><th style="width:26%; text-align:left;">Verdict</th></tr>
+<tr><td>C1: HL-Gauss beats regression</td><td>1.30 vs 1.73 stages for the baseline</td><td>✗ Not reproduced</td></tr>
+<tr><td>C2: HL-Gauss beats two-hot</td><td>1.30 vs 0.87 and 0.90 (two run sets)</td><td>✓ Reproduced</td></tr>
+<tr><td>C4: a wide range of σ works</td><td>σ/ς 0.25: 0.97 and 1.00, barely above two-hot</td><td>~ Partly: σ matters</td></tr>
+</table>
+<p>The paper’s <b style="color:#1B2333;">mechanism</b> transfers (smoothing helps: 0.75 &gt; 0.25 &gt; two-hot). Its <b style="color:#1B2333;">headline</b> doesn’t, at this scale.</p>
+<div class="foot"><p>Farebrother et al. 2024, Fig. 4, §5.1.2 · our 3-seed runs</p><p class="pg"></p></div>
+<aside>Alqaseem. C1 is the paper's headline result and the one that fails here. C2 is the cleanest positive result: two independent sets of two-hot runs, both clearly below HL-Gauss.</aside>
+</section>
+<section id="why" class="dark">
+<p class="eyebrow">DISCUSSION · ALQASEEM</p>
+<h2>Why regression still wins here</h2>
+<div class="grid2">
+<div class="card in" style="--i:0"><h3>25× less training</h3><p class="txt">2M steps vs the paper’s 200M frames. Its gains grow over training.</p></div>
+<div class="card in" style="--i:1"><h3>A small network</h3><p class="txt">The paper’s gains grow with network size. We kept the starter CNN.</p></div>
+<div class="card in" style="--i:2"><h3>A 36× wider value range</h3><p class="txt">The +500 flags that matter most land in a few of 101 bins.</p></div>
+<div class="card in" style="--i:3"><h3>Deterministic game</h3><p class="txt">Classification helps most with noisy targets, and Mario isn’t noisy.</p></div>
+</div>
+<p>Plus the optimistic start (Q ≈ 253) costs the first ~300k steps.</p>
+<div class="foot"><p>Limitations: 3 seeds, deterministic single-game evaluations, one held-out stage</p><p class="pg"></p></div>
+<aside>Alqaseem. These are hypotheses, not tested causes. The paper itself is inconsistent about deterministic dynamics (section 5.2.1 vs the Figure 15 caption), which is worth mentioning if asked.</aside>
+</section>
 <section id="ablation">
 <p class="eyebrow">ABLATION · ABDULAZIZ</p>
 <h2>Remove the Gaussian smoothing: two-hot</h2>
@@ -243,41 +316,6 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 <div class="foot"><p>results/variation_sigma025.md</p><p class="pg"></p></div>
 <aside>Almothana. The paper claims a wide range of σ/ς works (C4). Here 0.25 is much worse than 0.75: the order is 0.75 > 0.25 > two-hot, so how much the target is smoothed matters more than the paper suggests.</aside>
 </section>
-<section id="protocol">
-<p class="eyebrow">EVALUATION · ALQASEEM</p>
-<h2>Three ways we measure an agent</h2>
-<div class="grid3">
-<div class="card in" style="--i:0"><p class="step">LEARNING CURVES</p><h3>From 1-1, every 50k steps</h3><p class="txt">One game with 3 lives, the same game verify.py plays: 40 games per run. We report stages cleared.</p></div>
-<div class="card in" style="--i:1"><p class="step">HELD-OUT</p><h3>Stage 2-1, never seen</h3><p class="txt">No run got past 1-3 in training. 1 greedy + 10 games at ε = 0.05 per checkpoint, 3 lives.</p></div>
-<div class="card in" style="--i:2"><p class="step">EVERY STAGE</p><h3>All 32 stages</h3><p class="txt">One greedy game starting at each stage, until the first death: completion and x-distance.</p></div>
-</div>
-<p>Unshaped game, greedy policy, final checkpoint at 2M steps. <b style="color:#1B2333;">No checkpoint was picked by looking at held-out results.</b></p>
-<div class="foot"><p>eval_heldout.py · evaluate.py</p><p class="pg"></p></div>
-<aside>Alqaseem. The emulator is deterministic, so a greedy agent replays the same game; that is why the held-out protocol adds 10 games with 5% random actions. We also checked each run's evaluation log to confirm world 2 was never reached in training.</aside>
-</section>
-<section id="curves">
-<p class="eyebrow">RESULTS · ALQASEEM</p>
-<h2>The baseline pulls ahead after ~0.9M steps</h2>
-<div class="figure">
-<img src="../results/fig_stages_cleared.png" alt="Stages cleared per evaluation game over 2M steps for four methods, mean over 3 seeds with min-max bands. Huber DDQN ends near 1.8, HL-Gauss near 1.2, sigma 0.25 near 1.0, two-hot near 0.87." style="width:1166px; height:600px; object-fit:contain; background:#FFFFFF; border-radius:12px;">
-</div>
-<div class="foot"><p>Mean over 3 seeds, band = min to max · results/fig_stages_cleared.png</p><p class="pg"></p></div>
-<aside>Alqaseem. Everyone clears 1-1 by about 400k steps. Then the Huber baseline keeps improving, reaching 1-3 more and more often, while HL-Gauss stays around 1.2 to 1.4 and two-hot and sigma 0.25 plateau at about one stage.</aside>
-</section>
-<section id="scoreboard">
-<p class="eyebrow">RESULTS · ALQASEEM</p>
-<h2>Scoreboard: baseline &gt; HL-Gauss &gt; σ 0.25 ≈ two-hot</h2>
-<table class="score">
-<tr><th style="width:40%; text-align:left;">Run (3 seeds × 2M steps)</th><th style="width:20%; text-align:right;">Last 10 games</th><th style="width:20%; text-align:right;">All 40 games</th><th style="width:20%; text-align:right;">Reached 1-3</th></tr>
-<tr><td>Huber DDQN baseline</td><td style="text-align:right;">1.73</td><td style="text-align:right;">1.32</td><td style="text-align:right;">53 of 120</td></tr>
-<tr><td>HL-Gauss, σ/ς = 0.75 (ours)</td><td style="text-align:right;">1.30</td><td style="text-align:right;">1.05</td><td style="text-align:right;">18 of 120</td></tr>
-<tr><td>HL-Gauss, σ/ς = 0.25</td><td style="text-align:right;">0.97</td><td style="text-align:right;">0.88</td><td style="text-align:right;">3 of 120</td></tr>
-<tr><td>Two-hot ablation</td><td style="text-align:right;">0.87</td><td style="text-align:right;">0.80</td><td style="text-align:right;">0 of 120</td></tr>
-</table>
-<p>Stages cleared per game, averaged over seeds. The seed ranges don’t overlap: the worst baseline seed scores 1.7, the best HL-Gauss seed 1.4. Independent replications of two-hot (0.90) and σ 0.25 (1.00) agree.</p>
-<div class="foot"><p>results/training/*/eval.csv</p><p class="pg"></p></div>
-<aside>Alqaseem. Read the order aloud, then the robustness point: the gap between baseline and HL-Gauss is larger than the seed spread, and the ordering repeated in two independent sets of runs on different machines.</aside>
-</section>
 <section id="heldout">
 <p class="eyebrow">HELD-OUT · ALQASEEM</p>
 <h2>Held-out stage 2-1: no agent clears it</h2>
@@ -287,32 +325,6 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 <p>HL-Gauss gets furthest with random actions (x ≈ 1024). Every agent stalls at the same early obstacles. <span style="color:#A87000;">[Baseline pending Marwan’s final.pt files.]</span></p>
 <div class="foot"><p>results/figures/heldout.png · results/heldout_eval.csv</p><p class="pg"></p></div>
 <aside>Alqaseem. The agents learned world 1, not Mario in general: the per-stage evaluation agrees, with x-distance on worlds 2-8 about a third of world 1's for every method. Add the baseline points once Marwan shares his checkpoints: python eval_heldout.py runs/baseline_seed*/final.pt --level 2-1.</aside>
-</section>
-<section id="claims">
-<p class="eyebrow">CLAIMS VS. REALITY · ALQASEEM</p>
-<h2>One claim fails, one holds, one partly holds</h2>
-<table class="score">
-<tr><th style="width:34%; text-align:left;">Paper’s claim</th><th style="width:40%; text-align:left;">What we measured</th><th style="width:26%; text-align:left;">Verdict</th></tr>
-<tr><td>C1: HL-Gauss beats regression</td><td>1.30 vs 1.73 stages for the baseline</td><td>✗ Not reproduced</td></tr>
-<tr><td>C2: HL-Gauss beats two-hot</td><td>1.30 vs 0.87 and 0.90 (two run sets)</td><td>✓ Reproduced</td></tr>
-<tr><td>C4: a wide range of σ works</td><td>σ/ς 0.25: 0.97 and 1.00, barely above two-hot</td><td>~ Partly: σ matters</td></tr>
-</table>
-<p>The paper’s <b style="color:#1B2333;">mechanism</b> transfers (smoothing helps: 0.75 &gt; 0.25 &gt; two-hot). Its <b style="color:#1B2333;">headline</b> doesn’t, at this scale.</p>
-<div class="foot"><p>Farebrother et al. 2024, Fig. 4, §5.1.2 · our 3-seed runs</p><p class="pg"></p></div>
-<aside>Alqaseem. C1 is the paper's headline result and the one that fails here. C2 is the cleanest positive result: two independent sets of two-hot runs, both clearly below HL-Gauss.</aside>
-</section>
-<section id="why" class="dark">
-<p class="eyebrow">DISCUSSION · ALQASEEM</p>
-<h2>Why regression still wins here</h2>
-<div class="grid2">
-<div class="card in" style="--i:0"><h3>25× less training</h3><p class="txt">2M steps vs the paper’s 200M frames. Its gains grow over training.</p></div>
-<div class="card in" style="--i:1"><h3>A small network</h3><p class="txt">The paper’s gains grow with network size. We kept the starter CNN.</p></div>
-<div class="card in" style="--i:2"><h3>A 36× wider value range</h3><p class="txt">The +500 flags that matter most land in a few of 101 bins.</p></div>
-<div class="card in" style="--i:3"><h3>Deterministic game</h3><p class="txt">Classification helps most with noisy targets, and Mario isn’t noisy.</p></div>
-</div>
-<p>Plus the optimistic start (Q ≈ 253) costs the first ~300k steps.</p>
-<div class="foot"><p>Limitations: 3 seeds, deterministic single-game evaluations, one held-out stage</p><p class="pg"></p></div>
-<aside>Alqaseem. These are hypotheses, not tested causes. The paper itself is inconsistent about deterministic dynamics (section 5.2.1 vs the Figure 15 caption), which is worth mentioning if asked.</aside>
 </section>
 <section id="takeaways">
 <p class="eyebrow">CONCLUSION</p>
