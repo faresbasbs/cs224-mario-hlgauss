@@ -331,11 +331,11 @@ table.score { font-size: 30px; color: var(--ink); width: 100%; }
 <p class="eyebrow">HELD-OUT · ALQASEEM</p>
 <h2>Held-out stage 2-1: no agent clears it</h2>
 <div class="figure">
-<img src="../results/figures/heldout.png" alt="Furthest x on held-out stage 2-1. Greedy means: HL-Gauss 903, two-hot 689, sigma 0.25 939. Baseline (replication) 705. With epsilon 0.05: HL-Gauss 1024, two-hot 912, sigma 0.25 915, baseline 983. None clear the stage." style="width:1386px; height:480px; object-fit:contain; background:#FFFFFF; border-radius:12px;">
+<img src="../results/figures/heldout.png" alt="Furthest x on held-out stage 2-1. Greedy means: HL-Gauss 903, two-hot 689, sigma 0.25 939. Baseline 314, baseline replication 705, two-hot 761. With epsilon 0.05: HL-Gauss 1024, baseline 866 and 983, two-hot 790 and 912, sigma 0.25 915. None clear the stage." style="width:1400px; height:440px; object-fit:contain; background:#FFFFFF; border-radius:12px;">
 </div>
-<p>The baseline’s lead on world 1 doesn’t carry over: it reaches x ≈ 983 with random actions, HL-Gauss ≈ 1024. Every agent stalls at the same early obstacles.</p>
+<p>The baseline’s lead on world 1 doesn’t carry over: with random actions it reaches x ≈ 866 (983 in our replication), HL-Gauss ≈ 1024. Every agent stalls at the same early obstacles.</p>
 <div class="foot"><p>results/figures/heldout.png · results/heldout_eval.csv</p><p class="pg"></p></div>
-<aside>Alqaseem. The agents learned world 1, not Mario in general: the per-stage evaluation agrees, with x-distance on worlds 2-8 about a third of world 1's for every method. The baseline points come from our replication of the baseline (same code, second machine). One baseline seed dies at the start of the stage when greedy, so its greedy mean (705) is noisy; with random actions it is level with the others.</aside>
+<aside>Alqaseem. The agents learned world 1, not Mario in general: the per-stage evaluation agrees, with x-distance on worlds 2-8 about a third of world 1's for every method. Marwan's baseline and two-hot runs, plus our replications. Compare the right panel: the greedy game is one game per seed, and one seed in each baseline set stands still at x = 40. With random actions, HL-Gauss gets furthest on average and the baseline is no better than the others.</aside>
 </section>
 <section id="takeaways">
 <p class="eyebrow">CONCLUSION</p>

@@ -21,8 +21,8 @@ results → tested variations → final results.
 - Fares: 14 (Q ≈ 0 variation)
 - Alqaseem: 15 (held-out results); whoever closes: 16
 
-Slides 12 and 13 were filled in by Fares as stand-ins; Abdulaziz and Almothana can replace them. Slide 15's baseline
-numbers come from the baseline replication (`baseline_rep`).
+Slides 12 and 13 were filled in by Fares as stand-ins; Abdulaziz and Almothana can replace them. Slide 15 shows
+Marwan's baseline and two-hot held-out runs (`results/heldout_2-1.csv`) next to ours.
 
 **Rebuilding.** After editing `source/` (or exporting it from the online copy), run `python slides/build_deck.py` to
 rebuild `deck.html` and `speaker_notes.md`, then re-export the PDF.

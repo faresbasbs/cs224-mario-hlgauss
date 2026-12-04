@@ -58,7 +58,7 @@ Fares. An untrained categorical network predicts a nearly uniform distribution, 
 
 ## 15. Held-out stage 2-1: no agent clears it
 
-Alqaseem. The agents learned world 1, not Mario in general: the per-stage evaluation agrees, with x-distance on worlds 2-8 about a third of world 1's for every method. The baseline points come from our replication of the baseline (same code, second machine). One baseline seed dies at the start of the stage when greedy, so its greedy mean (705) is noisy; with random actions it is level with the others.
+Alqaseem. The agents learned world 1, not Mario in general: the per-stage evaluation agrees, with x-distance on worlds 2-8 about a third of world 1's for every method. Marwan's baseline and two-hot runs, plus our replications. Compare the right panel: the greedy game is one game per seed, and one seed in each baseline set stands still at x = 40. With random actions, HL-Gauss gets furthest on average and the baseline is no better than the others.
 
 ## 16. Takeaways
 

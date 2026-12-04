@@ -48,13 +48,17 @@ replicated independently on a second machine.
   1.30. The ranking baseline > HL-Gauss > σ 0.25 ≈ two-hot holds in both independent sets of runs.
 
 **Held-out stage 2-1** (`results/figures/heldout.png`). **No agent clears 2-1**, and the baseline's lead on world 1
-does not carry over: it gets no further than HL-Gauss. Furthest x:
+does not carry over: in both sets of baseline runs it gets no further than HL-Gauss. The greedy game is a single
+game per seed and swings a lot (one seed of each baseline set dies at x = 40), so we compare the ε = 0.05 means.
+Furthest x (Marwan's runs: `results/heldout_2-1.md`):
 
 | Run | Greedy (3 games) | ε = 0.05 (30 games) |
 |---|---|---|
-| HL-Gauss | 903 ± 135 | 1024 |
-| two-hot (replication) | 689 | 912 |
-| σ/ς = 0.25 (replication) | 939 | 915 |
+| HL-Gauss | 903 ± 135 | **1024** |
+| two-hot (Marwan) | 761 ± 348 | 790 |
+| two-hot (replication) | 689 ± 156 | 912 |
+| σ/ς = 0.25 (replication) | 939 ± 433 | 915 |
+| baseline (Marwan) | 314 ± 204 | 866 |
 | baseline (replication) | 705 ± 470 | 983 |
 
 **Every stage** (`results/fig_eval_stages.png`):
@@ -94,7 +98,7 @@ two-hot, and wider smoothing beats narrower (σ/ς 0.75 > 0.25 > two-hot), in tw
 **Limitations:**
 - Only 3 seeds per configuration.
 - Evaluation games are deterministic single games.
-- The held-out evaluation uses only stage 2-1, and its baseline numbers come from the replication checkpoints.
+- The held-out evaluation uses only stage 2-1.
 - The two baseline sets differ (1.73 vs. 1.47), so 3 seeds give only a rough estimate of the gap.
 - No hyperparameter tuning for either method: both use the starter's settings.
 

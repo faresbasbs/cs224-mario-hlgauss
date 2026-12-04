@@ -150,7 +150,7 @@ untrained network's distribution sits on 0 (`init_output_bias` in `hlgauss_ddqn.
 |---|---|---|---|---|
 | HL-Gauss (Q starts ≈ 253) | 1.30 (1.3, 1.2, 1.4) | 1.05 | 18 | 903 / 1024 |
 | HL-Gauss, Q starts ≈ 0 | 1.17 (1.3, 1.1, 1.1) | 1.00 | 10 | 910 / 875 |
-| Huber baseline | 1.73 (1.7, 1.7, 1.8) | 1.32 | 53 | 705 / 983 (replication) |
+| Huber baseline | 1.73 (1.7, 1.7, 1.8) | 1.32 | 53 | 314 / 866 |
 
 Over the first 10 evaluations (500k steps) it is marginally ahead (0.70 vs. 0.63 stages), and later it is
 slightly behind; both differences are within the seed spread. **So the optimistic start is not why the baseline
@@ -179,7 +179,7 @@ per checkpoint). Figure: `results/figures/heldout.png`. No agent clears 2-1. Fur
 - HL-Gauss: 903 greedy, 1024 with ε
 - two-hot: 689 greedy, 912 with ε
 - σ/ς = 0.25: 939 greedy, 915 with ε
-- baseline (replication checkpoints): 705 greedy, 983 with ε
+- baseline: 314 greedy, 866 with ε (Marwan's runs); 705 / 983 in our replication
 
 **Every stage** (`evaluate.py`, one game per stage, ends at the first death). Every HL-Gauss seed clears 1-1 and
 nothing else. Mean x-distance is 1360 ± 101 on world 1 and 447 ± 19 on worlds 2-8.
