@@ -41,6 +41,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | Value range `[v_min, v_max]` | **`[-60, 660]`**, confirmed by measured returns (CONTRACT.md §4, `results/value_range.txt`) |
 | Baseline (Huber DDQN, 3 seeds) | Done: 2M steps per seed, results in [results/baseline.md](results/baseline.md) |
 | Step budget | **2M steps per run** (CONTRACT.md §3; benchmark in [docs/compute_budget.md](docs/compute_budget.md)) |
+| Ablation (two-hot, 3 seeds) | Done: 2M steps per seed, results in [results/ablation_two_hot.md](results/ablation_two_hot.md) |
 
 ## Files
 
