@@ -1,0 +1,13 @@
+<section id="why" class="dark">
+<p class="eyebrow">DISCUSSION · ALQASEEM</p>
+<h2>Why regression still wins here</h2>
+<div class="grid2">
+<div class="card in" style="--i:0"><h3>25× less training</h3><p class="txt">2M steps vs the paper’s 200M frames. Its gains grow over training.</p></div>
+<div class="card in" style="--i:1"><h3>A small network</h3><p class="txt">The paper’s gains grow with network size. We kept the starter CNN.</p></div>
+<div class="card in" style="--i:2"><h3>A 36× wider value range</h3><p class="txt">The +500 flags that matter most land in a few of 101 bins.</p></div>
+<div class="card in" style="--i:3"><h3>Deterministic game</h3><p class="txt">Classification helps most with noisy targets, and Mario isn’t noisy.</p></div>
+</div>
+<p>Plus the optimistic start (Q ≈ 253) costs the first ~300k steps.</p>
+<div class="foot"><p>Limitations: 3 seeds, deterministic single-game evaluations, one held-out stage</p><p class="pg"></p></div>
+<aside>Alqaseem. These are hypotheses, not tested causes. The paper itself is inconsistent about deterministic dynamics (section 5.2.1 vs the Figure 15 caption), which is worth mentioning if asked.</aside>
+</section>

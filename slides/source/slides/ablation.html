@@ -1,0 +1,18 @@
+<section id="ablation">
+<p class="eyebrow">ABLATION · ABDULAZIZ</p>
+<h2>Remove the Gaussian smoothing: two-hot</h2>
+<div class="split">
+<div class="left">
+<div class="vs">
+<div class="col"><p class="big big-blue">1.30</p><p class="big-label">HL-Gauss</p></div>
+<div class="col"><p class="big big-ink" style="color:#1B8F63;">0.87</p><p class="big-label">two-hot</p></div>
+</div>
+<p>Stages cleared per game, last 10 evaluation games, 3 seeds. A second, independent set of two-hot runs gave 0.90.</p>
+</div>
+<div class="right">
+<p class="todo">[Abdulaziz: add the two-hot vs HL-Gauss target picture from hl_gauss.py and your talking points]</p>
+</div>
+</div>
+<div class="foot"><p>results/ablation_two_hot.md</p><p class="pg"></p></div>
+<aside>Abdulaziz. Two-hot puts the target's mass on only the two bins next to y, so the expectation is exact but nothing is smoothed. Removing the smoothing loses about a third of the progress, the paper's claim C2.</aside>
+</section>

@@ -1,0 +1,10 @@
+<section id="heldout">
+<p class="eyebrow">HELD-OUT · ALQASEEM</p>
+<h2>Held-out stage 2-1: no agent clears it</h2>
+<div class="figure">
+<img src="/_blob/386d43abc8ba5e959fb2569d7137e28d" alt="Furthest x on held-out stage 2-1. Greedy means: HL-Gauss 903, two-hot 689, sigma 0.25 939. With epsilon 0.05: HL-Gauss 1024, two-hot 912, sigma 0.25 915. None clear the stage." style="width:1386px; height:480px; object-fit:contain; background:#FFFFFF; border-radius:12px;">
+</div>
+<p>HL-Gauss gets furthest with random actions (x ≈ 1024). Every agent stalls at the same early obstacles. <span style="color:#A87000;">[Baseline pending Marwan’s final.pt files.]</span></p>
+<div class="foot"><p>results/figures/heldout.png · results/heldout_eval.csv</p><p class="pg"></p></div>
+<aside>Alqaseem. The agents learned world 1, not Mario in general: the per-stage evaluation agrees, with x-distance on worlds 2-8 about a third of world 1's for every method. Add the baseline points once Marwan shares his checkpoints: python eval_heldout.py runs/baseline_seed*/final.pt --level 2-1.</aside>
+</section>

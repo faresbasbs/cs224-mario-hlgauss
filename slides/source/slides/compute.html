@@ -1,0 +1,16 @@
+<section id="compute">
+<p class="eyebrow">COMPUTE · MARWAN</p>
+<h2>Same budget for every run: 2M environment steps</h2>
+<div class="grid3">
+<div class="card in" style="--i:0"><p class="big big-ink" style="font-size:96px;">18</p><p class="big-label">runs of 2M steps: 4 configurations × 3 seeds, plus 2 replication sets</p></div>
+<div class="card in" style="--i:1"><p class="big big-ink" style="font-size:96px;">850</p><p class="big-label">steps/s: the RTX 5070’s ceiling, reached with 8–12 runs at once</p></div>
+<div class="card in" style="--i:2"><p class="big big-ink" style="font-size:96px;">2.6–5.3 h</p><p class="big-label">wall-clock for 3 seeds in parallel, depending on the machine</p></div>
+</div>
+<ul class="pts">
+<li>2M steps = 2× the starter’s pretrained.pt, and ε reaches 0.05 after ~300k steps (15%)</li>
+<li>Compared at equal steps, not equal time: RTX 5070 ×2 (Marwan, Almothana) and RTX 4070 SUPER (Fares)</li>
+<li>Lesson: a killed run can’t resume, so the machines stayed awake while training</li>
+</ul>
+<div class="foot"><p>docs/compute_budget.md</p><p class="pg"></p></div>
+<aside>Marwan. On the GPU the classification head costs almost nothing (206 vs 214 steps/s per run with 3 at once). On the CPU one update is about 17% slower. Why 2M: it fit all 12 main runs in about 9 hours on one GPU, with room for a rerun.</aside>
+</section>
