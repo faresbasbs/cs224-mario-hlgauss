@@ -1,6 +1,6 @@
 # Slides by Fares: paper and method (2 slides, about 2 minutes)
 
-For Alqaseem's deck. Each slide lists its title, content, visual and speaker notes.
+These are now slides 2 and 3 of the team deck (`slides/HL-Gauss_on_Super_Mario.pdf`, sources in `slides/source/`). This file keeps the longer talking points.
 
 ---
 
