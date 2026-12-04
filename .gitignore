@@ -12,3 +12,6 @@ submission/
 .idea/
 .vscode/
 .pydeps/
+
+# recorded games (python record_games.py); large, regenerate locally
+videos/*.mp4
