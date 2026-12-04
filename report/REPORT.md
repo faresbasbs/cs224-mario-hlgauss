@@ -2,8 +2,6 @@
 
 *Fares, Marwan, Abdulaziz, Almothana, Alqaseem (CS224 project, December 2026)*
 
-**Code:** https://github.com/faresbasbs/cs224-mario-hlgauss. Its README lists the command that reproduces every run and figure.
-
 ## 1. Paper summary
 
 *Owner: Fares*

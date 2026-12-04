@@ -18,8 +18,6 @@ REPORT = ROOT / "report"
 TITLE = "Stop Regressing on Super Mario: HL-Gauss Classification for Double DQN"
 AUTHORS = "Fares, Marwan, Abdulaziz, Almothana, Alqaseem (CS224 project, December 2026)"
 
-REPO = "https://github.com/faresbasbs/cs224-mario-hlgauss"
-
 # The 9 sections the project handout requires, in its order. Each is made of one or more parts:
 # (file, heading starts with). A section with several parts shows each part as a subsection.
 ORDER = [
@@ -59,8 +57,7 @@ def sections(name):
 
 def assemble():
     cache = {}
-    md = [f"# {TITLE}", "", f"*{AUTHORS}*", "",
-          f"**Code:** {REPO}. Its README lists the command that reproduces every run and figure.", ""]
+    md = [f"# {TITLE}", "", f"*{AUTHORS}*", ""]
     for i, (title, parts) in enumerate(ORDER, 1):
         md += [f"## {i}. {title}", ""]
         for j, (name, start) in enumerate(parts, 1):
