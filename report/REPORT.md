@@ -270,8 +270,8 @@ with 3 lives every 50k steps.
   reached 1-3 in 240 evaluation games, while HL-Gauss reached it 18 times.
 - The two sets agree within 0.03 stages and every two-hot seed is below every HL-Gauss seed, so this is not
   seed noise.
-- On the held-out stage 2-1 the replication set also goes the shortest distance: x ≈ 689 greedy and 912 with
-  ε = 0.05, against 903 and 1024 for HL-Gauss.
+- On the held-out stage 2-1 both two-hot sets fall short of HL-Gauss: x ≈ 761 greedy and 790 with ε = 0.05
+  (Marwan) and 689 and 912 (replication), against 903 and 1024 for HL-Gauss.
 - The value range is not the cause: at most 0.002% of targets were clipped.
 - Two-hot is also below the Huber baseline (1.73). The paper saw the same in online DQN, where two-hot can do
   worse than regression.
