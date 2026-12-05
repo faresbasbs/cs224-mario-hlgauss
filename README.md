@@ -68,7 +68,7 @@ loss is cross-entropy. Equations and interfaces are in **[CONTRACT.md](CONTRACT.
 | `verify.py` | Plays one game and reports stages cleared and score (starter) |
 | `pretrained.pt` | Starter DDQN checkpoint (1M steps) |
 | `bench_throughput.py` | Training speed benchmark used for the step budget |
-| `results/training/<run>_seed<N>/final.pt` | Our trained models (baseline and ablation), 2M steps each |
+| `results/training/<run>_seed<N>/final.pt` | Our trained models (HL-Gauss, baseline and two-hot), 2M steps each. Demo checkpoint: `hl_gauss_seed2/final.pt` (clears 2 stages in `verify.py`) |
 | `results/heldout_2-1.md` | Test of the trained models on the unseen level 2-1 |
 | `wheels/` | Course build of `nes-py` |
 | `results/` | Result CSVs, summaries and figures: training logs in `results/training/`, per-stage evaluation in `results/eval_final.csv`, baseline in `results/baseline.md`, ablation in `results/ablation_two_hot.md` |
